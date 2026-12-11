@@ -2,7 +2,7 @@
 
 **Intelligent Application Management System for Admission to Postgraduate Study Programs**
 
-[![Version](https://img.shields.io/badge/version-2.0.0-blue)](CHANGELOG.md) [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](pyproject.toml) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Tests](https://github.com/StidhiWonder/Fakelos/actions/workflows/tests.yml/badge.svg)](https://github.com/StidhiWonder/Fakelos/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue)](CHANGELOG.md) [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](pyproject.toml) [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Tests](https://github.com/StidhiWonder/Thesis/actions/workflows/tests.yml/badge.svg)](https://github.com/StidhiWonder/Thesis/actions/workflows/tests.yml)
 
 Bachelor's thesis project · University of Piraeus · Department of Informatics · 2026
 
