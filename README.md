@@ -1,4 +1,4 @@
-# Fakelos (Φάκελος)
+# Thesis
 
 **Intelligent Application Management System for Admission to Postgraduate Study Programs**
 
