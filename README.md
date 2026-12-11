@@ -6,7 +6,7 @@
 
 Bachelor's thesis project · University of Piraeus · Department of Informatics · 2026
 
-Fakelos is a Greek-language, responsive web application for managing postgraduate admissions. It supports the lifecycle of an application from registration and document submission to evaluation, interview scheduling and a human admissions decision. Its central research contribution is content-aware document verification rather than a simple file-presence check.
+Thesis is a Greek-language, responsive web application for managing postgraduate admissions. It supports the lifecycle of an application from registration and document submission to evaluation, interview scheduling and a human admissions decision. Its central research contribution is content-aware document verification rather than a simple file-presence check.
 
 This repository is a portfolio publication of the submitted v2.0.0 software, with English documentation. The application code is preserved. It is an academic prototype, not an operational university admissions service.
 
