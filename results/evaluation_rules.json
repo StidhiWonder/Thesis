@@ -1,0 +1,397 @@
+{
+  "engine": {
+    "mode": "rules",
+    "provider": null,
+    "model": null,
+    "host": null
+  },
+  "documents": [
+    {
+      "code": "D01",
+      "file": "01_Ptychio_ΔΕΙΓΜΑ.pdf",
+      "description": "Πτυχίο πανεπιστημίου",
+      "slot": "degree",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 13,
+      "passed": true
+    },
+    {
+      "code": "D02",
+      "file": "02_Analytiki_Vathmologia_ΔΕΙΓΜΑ.pdf",
+      "description": "Αναλυτική βαθμολογία",
+      "slot": "transcript",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 10,
+      "passed": true
+    },
+    {
+      "code": "D03",
+      "file": "03_Viografiko_CV_ΔΕΙΓΜΑ.pdf",
+      "description": "Βιογραφικό σημείωμα",
+      "slot": "cv",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 9,
+      "passed": true
+    },
+    {
+      "code": "D04",
+      "file": "04_Epistoli_Kinitron_ΔΕΙΓΜΑ.pdf",
+      "description": "Επιστολή κινήτρων",
+      "slot": "motivation",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 9,
+      "passed": true
+    },
+    {
+      "code": "D05",
+      "file": "05_Systatiki_Epistoli_ΔΕΙΓΜΑ.pdf",
+      "description": "Συστατική επιστολή",
+      "slot": "recommendation",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 8,
+      "passed": true
+    },
+    {
+      "code": "D06",
+      "file": "06_Pistopoiitiko_Glossas_IELTS_ΔΕΙΓΜΑ.pdf",
+      "description": "Πιστοποιητικό γλωσσομάθειας",
+      "slot": "language",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 8,
+      "passed": true
+    },
+    {
+      "code": "D07",
+      "file": "07_Portfolio_Ergon_ΔΕΙΓΜΑ.pdf",
+      "description": "Portfolio έργων",
+      "slot": "portfolio",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 10,
+      "passed": true
+    },
+    {
+      "code": "D08",
+      "file": "08_Vevaiosi_Proypiresias_ΔΕΙΓΜΑ.pdf",
+      "description": "Βεβαίωση προϋπηρεσίας",
+      "slot": "work_proof",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 8,
+      "passed": true
+    },
+    {
+      "code": "D09",
+      "file": "09_Ypefthini_Dilosi_ΔΕΙΓΜΑ.pdf",
+      "description": "Υπεύθυνη δήλωση του υποψηφίου",
+      "slot": "declaration",
+      "expected": "valid",
+      "observed": "valid",
+      "comment": "Το έγγραφο είναι του ζητούμενου τύπου και συμφωνεί με τα δηλωμένα στοιχεία.",
+      "ms": 9,
+      "passed": true
+    },
+    {
+      "code": "D10",
+      "file": "10_ΛΑΘΟΣ_Ypefthini_Dilosi_allou_prosopou.pdf",
+      "description": "Υπεύθυνη δήλωση άλλου προσώπου",
+      "slot": "declaration",
+      "expected": "mismatch",
+      "observed": "mismatch",
+      "comment": "Το ονοματεπώνυμο «Γιάννης Παπαδόπουλος» δεν εντοπίστηκε στο έγγραφο· ενδέχεται να ανήκει σε άλλο πρόσωπο.",
+      "ms": 12,
+      "passed": true
+    },
+    {
+      "code": "D11",
+      "file": "11_ΛΑΘΟΣ_Pistopoiitiko_IEK.pdf",
+      "description": "Βεβαίωση κατάρτισης ΙΕΚ",
+      "slot": "degree",
+      "expected": "mismatch",
+      "observed": "mismatch",
+      "comment": "Μη αποδεκτός τίτλος σπουδών. Ο τίτλος προέρχεται από ΙΕΚ και όχι από ίδρυμα τριτοβάθμιας εκπαίδευσης (ΑΕΙ/ΤΕΙ).",
+      "ms": 9,
+      "passed": true
+    },
+    {
+      "code": "D12",
+      "file": "00_ΛΑΘΟΣ_Logariasmos_Revmatos.pdf",
+      "description": "Λογαριασμός ρεύματος (άσχετο έγγραφο)",
+      "slot": "degree",
+      "expected": "mismatch",
+      "observed": "mismatch",
+      "comment": "Το αρχείο δεν φαίνεται να είναι «Αντίγραφο πτυχίου»: δεν βρέθηκαν οι χαρακτηριστικοί όροι αυτού του εγγράφου.",
+      "ms": 11,
+      "passed": true
+    }
+  ],
+  "scenarios": [
+    {
+      "code": "S01",
+      "title": "Πλήρης φάκελος με τα βασικά δικαιολογητικά",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "expected": "COMPLETE",
+      "observed": "COMPLETE",
+      "issues": [],
+      "score": 100,
+      "ms": 28,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S02",
+      "title": "Πλήρης φάκελος με προαιρετικά και πρόσθετα δικαιολογητικά",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D09"
+      ],
+      "expected": "COMPLETE",
+      "observed": "COMPLETE",
+      "issues": [],
+      "score": 100,
+      "ms": 43,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S03",
+      "title": "Πρόγραμμα με δικαιολογητικό που όρισε ο διαχειριστής (προϋπηρεσία)",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D08",
+        "D09"
+      ],
+      "expected": "COMPLETE",
+      "observed": "COMPLETE",
+      "issues": [],
+      "score": 100,
+      "ms": 31,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S04",
+      "title": "Βεβαίωση ΙΕΚ στη θέση του πτυχίου",
+      "documents": [
+        "D02",
+        "D03",
+        "D04",
+        "D09",
+        "D11"
+      ],
+      "expected": "INCOMPLETE",
+      "observed": "INCOMPLETE",
+      "issues": [
+        "«Αντίγραφο πτυχίου»: Μη αποδεκτός τίτλος σπουδών. Ο τίτλος προέρχεται από ΙΕΚ και όχι από ίδρυμα τριτοβάθμιας εκπαίδευσης (ΑΕΙ/ΤΕΙ)."
+      ],
+      "score": 94,
+      "ms": 27,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S05",
+      "title": "Υπεύθυνη δήλωση άλλου προσώπου",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D10"
+      ],
+      "expected": "INCOMPLETE",
+      "observed": "INCOMPLETE",
+      "issues": [
+        "«Υπεύθυνη δήλωση»: Το ονοματεπώνυμο «Γιάννης Παπαδόπουλος» δεν εντοπίστηκε στο έγγραφο· ενδέχεται να ανήκει σε άλλο πρόσωπο."
+      ],
+      "score": 94,
+      "ms": 26,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S06",
+      "title": "Άσχετο έγγραφο στη θέση του πτυχίου",
+      "documents": [
+        "D02",
+        "D03",
+        "D04",
+        "D09",
+        "D12"
+      ],
+      "expected": "INCOMPLETE",
+      "observed": "INCOMPLETE",
+      "issues": [
+        "«Αντίγραφο πτυχίου»: Το αρχείο δεν φαίνεται να είναι «Αντίγραφο πτυχίου»: δεν βρέθηκαν οι χαρακτηριστικοί όροι αυτού του εγγράφου."
+      ],
+      "score": 94,
+      "ms": 27,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S07",
+      "title": "Λείπει υποχρεωτικό δικαιολογητικό (υπεύθυνη δήλωση)",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04"
+      ],
+      "expected": "INCOMPLETE",
+      "observed": "INCOMPLETE",
+      "issues": [
+        "Λείπει το υποχρεωτικό έγγραφο «Υπεύθυνη δήλωση»."
+      ],
+      "score": 93,
+      "ms": 21,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S08",
+      "title": "Δηλωμένος βαθμός διαφορετικός από τον βαθμό του πτυχίου",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "expected": "INCOMPLETE",
+      "observed": "INCOMPLETE",
+      "issues": [
+        "«Αντίγραφο πτυχίου»: Ασυμφωνία με τα δηλωμένα στοιχεία: ο βαθμός 9,6 δεν εντοπίστηκε.",
+        "«Αναλυτική βαθμολογία»: Ασυμφωνία με τα δηλωμένα στοιχεία: ο βαθμός 9,6 δεν εντοπίστηκε."
+      ],
+      "score": 88,
+      "ms": 37,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S09",
+      "title": "Βαθμός κάτω από το ελάχιστο όριο του προγράμματος",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "expected": "INCOMPLETE",
+      "observed": "INCOMPLETE",
+      "issues": [
+        "Ο βαθμός πτυχίου 8,7 είναι κάτω από το ελάχιστο όριο 9 του προγράμματος."
+      ],
+      "score": 94,
+      "ms": 26,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S10",
+      "title": "Έγκυρο έγγραφο σε λάθος θέση (βιογραφικό ως πτυχίο)",
+      "documents": [
+        "D02",
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "expected": "INCOMPLETE",
+      "observed": "INCOMPLETE",
+      "issues": [
+        "«Αντίγραφο πτυχίου»: Το αρχείο δεν φαίνεται να είναι «Αντίγραφο πτυχίου»: η επικεφαλίδα του αντιστοιχεί σε άλλο είδος εγγράφου."
+      ],
+      "score": 94,
+      "ms": 27,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S11",
+      "title": "Λείπει δικαιολογητικό που όρισε ο διαχειριστής",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D09"
+      ],
+      "expected": "INCOMPLETE",
+      "observed": "INCOMPLETE",
+      "issues": [
+        "Λείπει το υποχρεωτικό έγγραφο «Βεβαίωση προϋπηρεσίας»."
+      ],
+      "score": 94,
+      "ms": 26,
+      "note": "",
+      "passed": true
+    },
+    {
+      "code": "S12",
+      "title": "Διόρθωση και επανυποβολή του S04 με το σωστό πτυχίο",
+      "documents": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D09",
+        "D11"
+      ],
+      "expected": "COMPLETE",
+      "observed": "COMPLETE",
+      "issues": [],
+      "score": 100,
+      "ms": 26,
+      "note": "Πρώτη υποβολή: INCOMPLETE. Ίδιος αριθμός πρωτοκόλλου: ναι.",
+      "passed": true
+    }
+  ],
+  "transfers": {
+    "calls": 0,
+    "ok": 0,
+    "avg_ms": null
+  },
+  "summary": {
+    "documents_total": 12,
+    "documents_passed": 12,
+    "valid_accepted": 9,
+    "valid_total": 9,
+    "invalid_rejected": 3,
+    "invalid_total": 3,
+    "scenarios_total": 12,
+    "scenarios_passed": 12,
+    "median_document_ms": 9,
+    "median_scenario_ms": 27
+  }
+}

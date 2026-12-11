@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Φάκελος</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<a class="skip-link" href="#main">Μετάβαση στο περιεχόμενο</a>
+{% set role = current_user['role'] %}
+{% set ep = request.endpoint or '' %}
+{% macro link(endpoint, icon, label, match=none, count=0, active=false) -%}
+<a class="side-link{% if ep == endpoint or active or (match and ep.startswith(match)) %} active{% endif %}" href="{{ url_for(endpoint) }}"{% if ep == endpoint %} aria-current="page"{% endif %}>
+  <i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ label }}{% if count %}<span class="count">{{ count }}</span>{% endif %}</a>
+{%- endmacro %}
+<div class="shell">
+  <aside class="sidebar" aria-label="Κύρια πλοήγηση">
+    <a class="brand" href="{{ url_for('auth.index') }}">
+      <span class="brand-mark" aria-hidden="true">Φ</span>
+      <span><span class="brand-name">Φάκελος</span><span class="brand-sub">Αιτήσεις μεταπτυχιακών</span></span>
+    </a>
+    <nav>
+      {% if role == 'applicant' %}
+        <div class="nav-section">Η αίτησή μου</div>
+        {{ link('applicant.dashboard', 'house', 'Αρχική') }}
+        {{ link('applicant.applications', 'folder2', 'Αιτήσεις', active=ep.startswith('applicant.step') or ep in ('applicant.review', 'applicant.status', 'applicant.check', 'applicant.interview')) }}
+        <div class="nav-section">Λογαριασμός</div>
+        {{ link('applicant.privacy', 'shield-lock', 'Τα δεδομένα μου') }}
+      {% elif role == 'evaluator' %}
+        <div class="nav-section">Αξιολόγηση</div>
+        {{ link('evaluator.dashboard', 'clipboard-check', 'Φάκελοι', match='evaluator.') }}
+      {% elif role == 'admin' %}
+        <div class="nav-section">Γραμματεία</div>
+        {{ link('admin.dashboard', 'house', 'Επισκόπηση') }}
+        {{ link('admin.applications', 'folder2', 'Αιτήσεις', match='admin.application') }}
+        {{ link('admin.interviews', 'calendar-week', 'Συνεντεύξεις') }}
+        {{ link('admin.statistics', 'bar-chart', 'Στατιστικά') }}
+        <div class="nav-section">Ρυθμίσεις</div>
+        {{ link('admin.program_list', 'mortarboard', 'Προγράμματα', match='admin.program') }}
+        {{ link('admin.users', 'people', 'Χρήστες') }}
+        {{ link('admin.privacy', 'shield-lock', 'Προσωπικά δεδομένα') }}
+      {% endif %}
+      <div class="nav-section">Γενικά</div>
+      {{ link('account.notification_list', 'bell', 'Ειδοποιήσεις', count=unread_notifications) }}
+      {{ link('account.password', 'key', 'Αλλαγή κωδικού') }}
+    </nav>
+    <div class="sidebar-foot">
+      {% if role != 'applicant' %}
+      <div class="engine-chip mb-2">
+        <i class="bi bi-{{ 'cpu' if ai_engine['mode'] == 'llm' else 'list-check' }}" aria-hidden="true"></i>
+        <span>{% if ai_engine['mode'] == 'llm' %}<strong>Έλεγχος με γλωσσικό μοντέλο</strong>{{ ai_engine['model'] }} · {{ ai_engine['host'] }}{% else %}<strong>Έλεγχος με κανόνες</strong>Κανένα κείμενο δεν φεύγει από τον διακομιστή{% endif %}</span>
+      </div>
+      {% endif %}
+      Φάκελος {{ app_version }}
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" type="button" data-nav-toggle aria-label="Μενού"><i class="bi bi-list fs-5"></i></button>
+      <div class="crumb flex-grow-1">{% block crumb %}{% endblock %}</div>
+      <a class="icon-btn" href="{{ url_for('account.notification_list') }}" aria-label="Ειδοποιήσεις{% if unread_notifications %} ({{ unread_notifications }} νέες){% endif %}">
+        <i class="bi bi-bell fs-5" aria-hidden="true"></i>{% if unread_notifications %}<span class="dot">{{ unread_notifications }}</span>{% endif %}
+      </a>
+      <div class="dropdown">
+        <button class="user-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="avatar" aria-hidden="true">{{ current_user['first_name'][:1] }}{{ current_user['last_name'][:1] }}</span>
+          <span class="who">{{ current_user['first_name'] }} {{ current_user['last_name'] }}<small>{{ ROLE_LABELS[role] }}</small></span>
+          <i class="bi bi-chevron-down small text-muted" aria-hidden="true"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li class="px-3 py-2 small text-muted">{{ current_user['email'] }}</li>
+          <li><a class="dropdown-item" href="{{ url_for('account.password') }}"><i class="bi bi-key me-2"></i>Αλλαγή κωδικού</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Αποσύνδεση</button></form></li>
+        </ul>
+      </div>
+    </header>
+
+    <main class="content" id="main" tabindex="-1">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      {% set kind = category if category in ('success', 'danger', 'warning', 'info') else 'info' %}
+      <div class="alert alert-{{ kind }} alert-dismissible" role="{{ 'alert' if kind == 'danger' else 'status' }}">
+        <i class="bi bi-{{ {'success': 'check-circle-fill', 'danger': 'exclamation-octagon-fill', 'warning': 'exclamation-triangle-fill', 'info': 'info-circle-fill'}[kind] }}" aria-hidden="true"></i>
+        <div>{{ message }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Κλείσιμο"></button>
+      </div>
+      {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<div class="busy-overlay" role="status" aria-live="polite">
+  <div><div class="spinner-border mb-3" aria-hidden="true"></div><h2 data-busy-text>Παρακαλώ περιμένετε…</h2>
+  <p class="text-muted mb-0">Μην κλείσετε τη σελίδα.</p></div>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

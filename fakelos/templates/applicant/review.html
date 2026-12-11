@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Έλεγχος και υποβολή{% endblock %}
+{% block crumb %}<a href="{{ url_for('applicant.applications') }}">Αιτήσεις</a> / Υποβολή{% endblock %}
+{% block content %}
+{% with heading='Έλεγχος και υποβολή', lead='Διαβάστε την αίτηση μία τελευταία φορά. Μετά την υποβολή τα δικαιολογητικά ελέγχονται αυτόματα και βλέπετε αμέσως το αποτέλεσμα.' %}{% include "applicant/_wizard_head.html" %}{% endwith %}
+
+{% for message in blockers %}<div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i><div>{{ message }}</div></div>{% endfor %}
+{% if preview['missing_fields'] or preview['missing_docs'] %}
+<div class="alert alert-warning" role="status"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><div>
+  <strong>Η αίτηση θα χαρακτηριστεί ελλιπής αν υποβληθεί έτσι.</strong>
+  {% if preview['missing_fields'] %}<div>Πεδία που λείπουν: {{ preview['missing_fields']|join(', ') }}.</div>{% endif %}
+  {% if preview['missing_docs'] %}<div>Δικαιολογητικά που λείπουν: {{ preview['missing_docs']|join(', ') }}.</div>{% endif %}
+</div></div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Στοιχεία</h2><a class="btn btn-light btn-sm" href="{{ url_for('applicant.step1', app_id=app['id']) }}">Αλλαγή</a></div><div class="panel-body">
+    <dl class="deflist">
+      <dt>Πρόγραμμα</dt><dd>{{ app['program_name'] or '—' }}</dd>
+      <dt>Ονοματεπώνυμο</dt><dd>{{ app['first_name'] }} {{ app['last_name'] }}</dd>
+      <dt>Τηλέφωνο</dt><dd>{{ app['phone'] or '—' }}</dd>
+      <dt>Ημ. γέννησης</dt><dd>{{ app['date_of_birth']|d }}</dd>
+      <dt>Υπηκοότητα</dt><dd>{{ app['nationality'] or '—' }}</dd>
+      <dt>Διεύθυνση</dt><dd>{{ app['address'] or '—' }}</dd>
+    </dl></div></div></div>
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Σπουδές</h2><a class="btn btn-light btn-sm" href="{{ url_for('applicant.step2', app_id=app['id']) }}">Αλλαγή</a></div><div class="panel-body">
+    <dl class="deflist">
+      <dt>Ίδρυμα</dt><dd>{{ app['institution'] or '—' }}</dd>
+      <dt>Τίτλος πτυχίου</dt><dd>{{ app['degree_title'] or '—' }}</dd>
+      <dt>Βαθμός</dt><dd>{{ app['gpa']|num }}</dd>
+      <dt>Έτος αποφοίτησης</dt><dd>{{ app['graduation_year'] or '—' }}</dd>
+      <dt>Αγγλικά</dt><dd>{{ app['english_level'] or '—' }}{% if app['english_cert'] %} · {{ app['english_cert'] }}{% endif %}</dd>
+    </dl></div></div></div>
+</div>
+<div class="panel mb-3"><div class="panel-head"><h2>Δικαιολογητικά ({{ documents|length }})</h2><a class="btn btn-light btn-sm" href="{{ url_for('applicant.step3', app_id=app['id']) }}">Αλλαγή</a></div>
+  <div class="table-responsive"><table class="table"><tbody>
+  {% for doc in documents %}<tr><td><strong>{{ labels.get(doc['doc_type'], doc['doc_type']) }}</strong></td><td><a href="{{ url_for('files.download', doc_id=doc['id']) }}" target="_blank" rel="noopener">{{ doc['original_filename'] }}</a></td><td class="text-end text-muted">{{ doc['file_size']|filesize }}</td></tr>
+  {% else %}<tr><td class="text-muted">Δεν έχετε ανεβάσει αρχεία.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+<form method="post" class="panel" data-busy="Γίνεται έλεγχος των δικαιολογητικών…">{{ csrf() }}
+  <div class="panel-head"><h2>Δηλώσεις και υποβολή</h2></div>
+  <div class="panel-body">
+    <div class="alert alert-info" role="note"><i class="bi bi-shield-check" aria-hidden="true"></i><div>
+      <strong>Πώς ελέγχονται τα έγγραφά σας.</strong>
+      {% if ai_engine['mode'] == 'llm' %}Το κείμενο κάθε εγγράφου αποστέλλεται για αυτόματο έλεγχο σε εξωτερική υπηρεσία γλωσσικού μοντέλου ({{ ai_engine['host'] }}). Πριν από την αποστολή αφαιρούνται ΑΦΜ, ΑΜΚΑ, αριθμοί ταυτότητας, τηλέφωνα, email και IBAN. Τα ίδια τα αρχεία δεν αποστέλλονται και παραμένουν στον διακομιστή του ιδρύματος.
+      {% else %}Ο έλεγχος γίνεται με κανόνες μέσα στον διακομιστή του ιδρύματος. Κανένα έγγραφο ή κείμενό του δεν αποστέλλεται σε τρίτους.{% endif %}
+      Το αποτέλεσμα είναι βοηθητικό· την τελική κρίση την έχει πάντα η γραμματεία. <a href="{{ url_for('applicant.privacy') }}">Περισσότερα</a></div></div>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="truth" name="truth_declaration" value="1" required>
+      <label class="form-check-label" for="truth">Δηλώνω ότι τα στοιχεία και τα έγγραφα της αίτησης είναι αληθή και ανήκουν σε μένα.</label></div>
+    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="consent" name="gdpr_consent" value="1" required>
+      <label class="form-check-label" for="consent">Συμφωνώ με την επεξεργασία των δεδομένων μου για την αξιολόγηση της αίτησης, όπως περιγράφεται παραπάνω.</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="retention" name="data_retention" value="1">
+      <label class="form-check-label" for="retention">Προαιρετικά: επιτρέπω να διατηρηθεί ο φάκελός μου και μετά την ολοκλήρωση της διαδικασίας, για μελλοντικούς κύκλους αιτήσεων.</label></div>
+  </div>
+  <div class="panel-foot d-flex justify-content-between">
+    <a class="btn btn-light" href="{{ url_for('applicant.step3', app_id=app['id']) }}"><i class="bi bi-arrow-left"></i>Πίσω</a>
+    <button class="btn btn-primary" type="submit"{% if blockers %} disabled{% endif %}><i class="bi bi-send"></i>Υποβολή αίτησης</button>
+  </div>
+</form>
+{% endblock %}

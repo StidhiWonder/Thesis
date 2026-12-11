@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+instance/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.idea/
+.vscode/
+
+# Additional portfolio publication safeguards
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.pem
+*.key
+*.zip
+.coverage
+htmlcov/
+release-assets/

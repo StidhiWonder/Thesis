@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Προγράμματα{% endblock %}
+{% block crumb %}Προγράμματα{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Προγράμματα σπουδών</h1><p>Κάθε πρόγραμμα ορίζει τα δικά του δικαιολογητικά, υποχρεωτικά πεδία και κριτήρια ελέγχου — χωρίς αλλαγή στον κώδικα.</p></div>
+  <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#new-program"><i class="bi bi-plus-lg"></i>Νέο πρόγραμμα</button></div>
+<div class="panel"><div class="table-responsive"><table class="table table-hover table-stack"><thead><tr><th>Πρόγραμμα</th><th>Προθεσμία</th><th>Αιτήσεις</th><th>Δεκτές / θέσεις</th><th>Μ.Ο. πτυχίου</th><th>Κατάσταση</th><th></th></tr></thead><tbody>
+  {% for p in programs %}{% set left = p['deadline']|days_until %}<tr>
+    <td data-label="Πρόγραμμα"><a class="row-link" href="{{ url_for('admin.program_settings', program_id=p['id']) }}">{{ p['name'] }}</a></td>
+    <td data-label="Προθεσμία">{{ p['deadline']|d if p['deadline'] else 'Ανοιχτή' }}</td><td data-label="Αιτήσεις">{{ p['submitted'] }}</td>
+    <td data-label="Δεκτές / θέσεις">{{ p['accepted'] }} / {{ p['max_positions'] }}</td><td data-label="Μ.Ο. πτυχίου">{{ p['avg_gpa']|num }}</td>
+    <td data-label="Κατάσταση">{% if not p['is_active'] %}<span class="tag tone-draft">Ανενεργό</span>{% elif left is not none and left < 0 %}<span class="tag tone-warn">Έληξε η προθεσμία</span>{% else %}<span class="tag tone-ok">Δέχεται αιτήσεις</span>{% endif %}</td>
+    <td class="text-end"><a class="btn btn-light btn-sm" href="{{ url_for('admin.program_settings', program_id=p['id']) }}"><i class="bi bi-sliders"></i>Ρυθμίσεις</a></td></tr>
+  {% else %}<tr><td colspan="7"><div class="empty"><i class="bi bi-mortarboard" aria-hidden="true"></i><h3>Δεν έχει οριστεί πρόγραμμα</h3></div></td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="modal fade" id="new-program" tabindex="-1" aria-labelledby="new-program-title" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" method="post">{{ csrf() }}
+  <div class="modal-header"><h2 class="modal-title" id="new-program-title">Νέο πρόγραμμα</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Κλείσιμο"></button></div>
+  <div class="modal-body"><div class="row g-3">
+    <div class="col-12"><label class="form-label" for="np-name">Όνομα</label><input class="form-control" id="np-name" name="name" required maxlength="150"></div>
+    <div class="col-12"><label class="form-label" for="np-desc">Περιγραφή</label><textarea class="form-control" id="np-desc" name="description" rows="2" maxlength="500"></textarea></div>
+    <div class="col-sm-4"><label class="form-label" for="np-pos">Θέσεις</label><input class="form-control" id="np-pos" name="max_positions" type="number" min="1" max="1000" value="30" required></div>
+    <div class="col-sm-4"><label class="form-label" for="np-gpa">Ελάχ. βαθμός</label><input class="form-control" id="np-gpa" name="min_gpa" type="number" min="0" max="10" step="0.1" value="6.5" required></div>
+    <div class="col-sm-4"><label class="form-label" for="np-deadline">Προθεσμία</label><input class="form-control" id="np-deadline" name="deadline" type="date" min="{{ today }}"></div>
+    <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="np-int" name="requires_interview" value="1"><label class="form-check-label" for="np-int">Προβλέπεται συνέντευξη μετά την αξιολόγηση</label></div></div>
+  </div><p class="form-text mt-3 mb-0">Το πρόγραμμα ξεκινά με τα συνήθη δικαιολογητικά· τα προσαρμόζετε στο επόμενο βήμα.</p></div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Άκυρο</button><button class="btn btn-primary" type="submit">Δημιουργία</button></div>
+</form></div></div>
+{% endblock %}

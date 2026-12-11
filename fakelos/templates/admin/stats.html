@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Στατιστικά{% endblock %}
+{% block crumb %}Στατιστικά{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Στατιστικά</h1><p>Συγκεντρωτικά στοιχεία του κύκλου αιτήσεων και του αυτόματου ελέγχου.</p></div>
+  <button class="btn btn-light no-print" type="button" data-print><i class="bi bi-printer"></i>Εκτύπωση</button></div>
+{% set decided = overview['accepted'] + overview['rejected'] %}
+<div class="kpis mb-4">
+  <div class="kpi"><div class="small-caps">Υποβεβλημένες</div><div class="value">{{ overview['total'] }}</div></div>
+  <div class="kpi"><div class="small-caps">Σε εξέλιξη</div><div class="value">{{ overview['in_progress'] }}</div></div>
+  <div class="kpi"><div class="small-caps">Δεκτές</div><div class="value">{{ overview['accepted'] }}</div><div class="hint">{{ (overview['accepted'] / decided * 100)|round|int if decided else 0 }}% όσων κρίθηκαν</div></div>
+  <div class="kpi"><div class="small-caps">Απορρίφθηκαν</div><div class="value">{{ overview['rejected'] }}</div></div>
+  <div class="kpi"><div class="small-caps">Ελλιπείς τώρα</div><div class="value">{{ overview['incomplete'] }}</div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Αιτήσεις ανά στάδιο</h2></div><div class="panel-body">
+    {% set peak = (by_status|map(attribute=1)|max) if by_status else 1 %}
+    {% for status, count in by_status %}{% set label, tone = STATUS_LABELS[status] %}<div class="mb-2"><div class="d-flex justify-content-between small"><span>{{ label }}</span><strong>{{ count }}</strong></div><div class="bar"><span class="tone-{{ tone }}" style="width: {{ (count / peak * 100)|round|int }}%"></span></div></div>{% else %}<p class="text-muted mb-0">Δεν υπάρχουν δεδομένα.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Υποβολές ανά μήνα</h2></div><div class="panel-body">
+    {% set peak = (monthly|map(attribute=1)|max) if monthly else 1 %}
+    {% for month, count in monthly %}<div class="mb-2"><div class="d-flex justify-content-between small"><span>{{ month[5:7] }}/{{ month[:4] }}</span><strong>{{ count }}</strong></div><div class="bar"><span style="width: {{ (count / peak * 100)|round|int }}%"></span></div></div>{% else %}<p class="text-muted mb-0">Δεν υπάρχουν υποβολές.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-12"><div class="panel"><div class="panel-head"><h2>Ανά πρόγραμμα</h2></div><div class="table-responsive"><table class="table table-stack"><thead><tr><th>Πρόγραμμα</th><th>Υποβεβλημένες</th><th>Ελλιπείς</th><th>Δεκτές</th><th>Απορρίφθηκαν</th><th>Θέσεις</th><th>Μ.Ο. πτυχίου</th></tr></thead><tbody>
+    {% for p in by_program %}<tr><td data-label="Πρόγραμμα"><strong>{{ p['name'] }}</strong></td><td data-label="Υποβεβλημένες">{{ p['submitted'] }}</td><td data-label="Ελλιπείς">{{ p['incomplete'] }}</td><td data-label="Δεκτές">{{ p['accepted'] }}</td><td data-label="Απορρίφθηκαν">{{ p['rejected'] }}</td><td data-label="Θέσεις">{{ p['max_positions'] }}</td><td data-label="Μ.Ο. πτυχίου">{{ p['avg_gpa']|num }}</td></tr>{% endfor %}
+  </tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Αυτόματος έλεγχος εγγράφων</h2></div><div class="panel-body">
+    {% set total = checks['verdicts'].values()|sum %}
+    {% for code in ['valid', 'mismatch', 'unreadable', 'error', 'pending'] if checks['verdicts'].get(code) %}{% set label, tone = DOC_STATUS_LABELS[code] %}{% set count = checks['verdicts'][code] %}
+    <div class="mb-2"><div class="d-flex justify-content-between small"><span>{{ label }}</span><strong>{{ count }} <span class="text-muted fw-normal">({{ (count / total * 100)|round|int }}%)</span></strong></div><div class="bar"><span class="tone-{{ tone }}" style="width: {{ (count / total * 100)|round|int }}%"></span></div></div>
+    {% else %}<p class="text-muted mb-0">Δεν έχουν ελεγχθεί έγγραφα.</p>{% endfor %}
+    {% if checks['engines'] %}<p class="small text-muted mt-3 mb-0">Μηχανή ελέγχου: {% for engine, count in checks['engines'].items() %}{{ {'llm': 'γλωσσικό μοντέλο', 'rules': 'κανόνες', 'manual': 'γραμματεία'}.get(engine, engine) }} {{ count }}{{ ', ' if not loop.last else '.' }}{% endfor %}</p>{% endif %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="panel h-100"><div class="panel-head"><h2>Αποστολές σε γλωσσικό μοντέλο</h2></div><div class="panel-body">
+    {% if checks['calls']['total'] %}<dl class="deflist"><dt>Κλήσεις</dt><dd>{{ checks['calls']['total'] }} ({{ checks['calls']['ok'] }} επιτυχείς)</dd><dt>Χαρακτήρες που στάλθηκαν</dt><dd>{{ checks['calls']['chars'] }}</dd><dt>Αναγνωριστικά που αποκρύφθηκαν</dt><dd>{{ checks['calls']['redactions'] }}</dd><dt>Μέσος χρόνος απόκρισης</dt><dd>{{ checks['calls']['avg_ms']|round|int }} ms</dd></dl>
+    {% else %}<p class="text-muted mb-0">Καμία αποστολή. {% if ai_engine['mode'] != 'llm' %}Ο έλεγχος γίνεται με κανόνες μέσα στον διακομιστή.{% endif %}</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

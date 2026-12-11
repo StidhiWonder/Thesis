@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Χρήστες{% endblock %}
+{% block crumb %}Χρήστες{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Χρήστες</h1><p>Οι υποψήφιοι εγγράφονται μόνοι τους. Λογαριασμούς αξιολογητών και γραμματείας δημιουργείτε από εδώ.</p></div>
+  <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#new-user"><i class="bi bi-person-plus"></i>Νέος λογαριασμός προσωπικού</button></div>
+<div class="btn-group mb-3" role="group" aria-label="Φίλτρο ρόλου">
+  {% for code, label in [('', 'Όλοι'), ('applicant', 'Υποψήφιοι'), ('evaluator', 'Αξιολογητές'), ('admin', 'Γραμματεία')] %}<a class="btn btn-sm btn-{{ 'primary' if role == code else 'light' }}" href="{{ url_for('admin.users', role=code or none) }}">{{ label }}</a>{% endfor %}</div>
+<div class="panel"><div class="table-responsive"><table class="table table-hover table-stack"><thead><tr><th>Χρήστης</th><th>Ρόλος</th><th>Αιτήσεις</th><th>Εγγραφή</th><th>Κατάσταση</th><th></th></tr></thead><tbody>
+  {% for u in users %}<tr>
+    <td data-label="Χρήστης"><strong>{{ u['last_name'] }} {{ u['first_name'] }}</strong><span class="cell-sub">{{ u['email'] }}</span></td>
+    <td data-label="Ρόλος">{{ ROLE_LABELS[u['role']] }}</td><td data-label="Αιτήσεις">{{ u['applications'] if u['role'] == 'applicant' else '—' }}</td><td data-label="Εγγραφή">{{ u['created_at']|dt(false) }}</td>
+    <td data-label="Κατάσταση">{% if u['is_active'] %}<span class="tag tone-ok">Ενεργός</span>{% else %}<span class="tag tone-draft">Ανενεργός</span>{% endif %}</td>
+    <td class="text-end">{% if u['id'] != current_user['id'] and not u['email'].endswith('@invalid') %}<form method="post" action="{{ url_for('admin.user_toggle', user_id=u['id']) }}">{{ csrf() }}<button class="btn btn-light btn-sm" type="submit">{{ 'Απενεργοποίηση' if u['is_active'] else 'Ενεργοποίηση' }}</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="modal fade" id="new-user" tabindex="-1" aria-labelledby="new-user-title" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" method="post" autocomplete="off">{{ csrf() }}
+  <div class="modal-header"><h2 class="modal-title" id="new-user-title">Νέος λογαριασμός προσωπικού</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Κλείσιμο"></button></div>
+  <div class="modal-body"><div class="row g-3">
+    <div class="col-sm-6"><label class="form-label" for="nu-first">Όνομα</label><input class="form-control" id="nu-first" name="first_name" required></div>
+    <div class="col-sm-6"><label class="form-label" for="nu-last">Επώνυμο</label><input class="form-control" id="nu-last" name="last_name" required></div>
+    <div class="col-12"><label class="form-label" for="nu-email">Email</label><input class="form-control" id="nu-email" name="email" type="email" required></div>
+    <div class="col-sm-6"><label class="form-label" for="nu-role">Ρόλος</label><select class="form-select" id="nu-role" name="role"><option value="evaluator">Αξιολογητής</option><option value="admin">Γραμματεία</option></select></div>
+    <div class="col-sm-6"><label class="form-label" for="nu-pass">Αρχικός κωδικός</label><input class="form-control" id="nu-pass" name="password" type="password" minlength="8" autocomplete="new-password" required></div>
+  </div><p class="form-text mt-3 mb-0">Ζητήστε από τον χρήστη να αλλάξει τον κωδικό στην πρώτη του σύνδεση.</p></div>
+  <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Άκυρο</button><button class="btn btn-primary" type="submit">Δημιουργία</button></div>
+</form></div></div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_tag, track, csrf, document_list %}
+{% block title %}Αίτηση {{ app['protocol_no'] }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('applicant.applications') }}">Αιτήσεις</a> / {{ app['protocol_no'] }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="small-caps">Αίτηση {{ app['protocol_no'] }}</div><h1>{{ app['program_name'] }}</h1></div>
+  {{ status_tag(app['status']) }}
+</div>
+<div class="panel mb-3"><div class="panel-body py-4">{{ track(app['status']) }}</div>
+  <div class="panel-foot d-flex flex-wrap gap-2 align-items-center">
+    {% if app['status'] == 'DRAFT' %}
+      <span class="me-auto">Η αίτηση είναι ανοιχτή για διόρθωση και δεν έχει υποβληθεί ξανά.</span>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('applicant.step3', app_id=app['id']) }}">Συνέχεια διόρθωσης</a>
+    {% elif app['status'] == 'INCOMPLETE' %}
+      <span class="me-auto">Ο έλεγχος πληρότητας εντόπισε προβλήματα.</span>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('applicant.check', app_id=app['id']) }}">Δείτε τι πρέπει να διορθωθεί</a>
+    {% elif app['status'] == 'INTERVIEW_REQUIRED' %}
+      <span class="me-auto">Έχετε κληθεί σε συνέντευξη.</span>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('applicant.interview', app_id=app['id']) }}">Κλείστε ώρα</a>
+    {% elif app['status'] == 'INTERVIEW_SCHEDULED' and interview %}
+      <span class="me-auto">Συνέντευξη: <strong>{{ interview['scheduled_date']|longdate }}, {{ interview['scheduled_time'] }}</strong> — {{ interview['location'] }}</span>
+      <a class="btn btn-light btn-sm" href="{{ url_for('applicant.interview', app_id=app['id']) }}">Αλλαγή ώρας</a>
+    {% elif app['status'] == 'ACCEPTED' %}<span style="color: var(--ok)"><i class="bi bi-trophy me-2"></i><strong>Συγχαρητήρια — η αίτησή σας έγινε δεκτή.</strong> Η γραμματεία θα επικοινωνήσει μαζί σας για την εγγραφή.</span>
+    {% elif app['status'] == 'REJECTED' %}<span>Η αίτηση δεν έγινε δεκτή.{% if app['decision_note'] %} Αιτιολόγηση: {{ app['decision_note'] }}{% endif %}</span>
+    {% else %}<span class="text-muted">Δεν χρειάζεται κάποια ενέργεια από εσάς αυτή τη στιγμή.</span>{% endif %}
+    {% if result and app['status'] not in ('INCOMPLETE', 'DRAFT') %}<a class="btn btn-light btn-sm ms-auto" href="{{ url_for('applicant.check', app_id=app['id']) }}">Αποτέλεσμα ελέγχου</a>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="panel mb-3"><div class="panel-head"><h2>Δικαιολογητικά</h2></div>{{ document_list(documents, labels) }}</div>
+    <div class="panel"><div class="panel-head"><h2>Στοιχεία αίτησης</h2></div><div class="panel-body"><dl class="deflist">
+      <dt>Ίδρυμα</dt><dd>{{ app['institution'] or '—' }}</dd><dt>Τίτλος πτυχίου</dt><dd>{{ app['degree_title'] or '—' }}</dd>
+      <dt>Βαθμός</dt><dd>{{ app['gpa']|num }}</dd><dt>Έτος αποφοίτησης</dt><dd>{{ app['graduation_year'] or '—' }}</dd>
+      <dt>Υποβολή</dt><dd>{{ app['submitted_at']|dt }}</dd></dl></div></div>
+  </div>
+  <div class="col-lg-5"><div class="panel"><div class="panel-head"><h2>Ιστορικό</h2></div><div class="panel-body">
+    <ol class="timeline">{% for h in history %}<li><strong>{{ STATUS_LABELS.get(h['new_status'], (h['new_status'],))[0] }}</strong>{% if h['comment'] %}<div class="text-muted small">{{ h['comment'] }}</div>{% endif %}<time>{{ h['created_at']|dt }}</time></li>{% endfor %}</ol>
+  </div></div></div>
+</div>
+{% endblock %}

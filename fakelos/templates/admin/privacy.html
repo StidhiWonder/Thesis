@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Προσωπικά δεδομένα{% endblock %}
+{% block crumb %}Προσωπικά δεδομένα{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Προσωπικά δεδομένα</h1><p>Αιτήματα υποκειμένων, περίοδος διατήρησης και αρχείο λογοδοσίας (ΓΚΠΔ, άρθρα 5, 15–17 και 30).</p></div></div>
+<div class="panel mb-3"><div class="panel-head"><h2>Αιτήματα υποκειμένων</h2></div>
+  {% if requests %}<div class="table-responsive"><table class="table table-stack"><thead><tr><th>Αιτών</th><th>Αίτημα</th><th>Υποβολή</th><th>Κατάσταση</th><th></th></tr></thead><tbody>
+  {% for r in requests %}{% set label, tone = PRIVACY_STATUS_LABELS[r['status']] %}<tr>
+    <td data-label="Αιτών"><strong>{{ r['last_name'] }} {{ r['first_name'] }}</strong><span class="cell-sub">{{ r['email'] }}</span></td>
+    <td data-label="Αίτημα">{{ PRIVACY_KIND_LABELS[r['kind']] }}{% if r['details'] %}<span class="cell-sub">{{ r['details'] }}</span>{% endif %}{% if r['reason'] %}<span class="cell-sub">Απάντηση: {{ r['reason'] }}</span>{% endif %}</td>
+    <td data-label="Υποβολή" class="text-nowrap">{{ r['created_at']|dt(false) }}</td><td data-label="Κατάσταση"><span class="tag tone-{{ tone }}">{{ label }}</span></td>
+    <td class="text-end">{% if r['status'] == 'pending' %}<div class="dropdown"><button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Απάντηση</button>
+      <div class="dropdown-menu dropdown-menu-end p-3" style="width: 320px"><form method="post" action="{{ url_for('admin.privacy_decide', request_id=r['id']) }}"{% if r['kind'] == 'deletion' %} data-confirm="Η έγκριση διαγράφει οριστικά τα αρχεία και τα προσωπικά στοιχεία του χρήστη. Συνέχεια;"{% endif %}>{{ csrf() }}
+        {% if r['kind'] == 'correction' %}<p class="small text-muted">Διορθώστε πρώτα το στοιχείο και μετά εγκρίνετε το αίτημα.</p>{% else %}<p class="small text-muted">Η έγκριση διαγράφει αρχεία και προσωπικά στοιχεία και απενεργοποιεί τον λογαριασμό.</p>{% endif %}
+        <label class="form-label" for="pr-{{ r['id'] }}">Αιτιολόγηση</label><textarea class="form-control mb-2" id="pr-{{ r['id'] }}" name="reason" rows="2" maxlength="1000" placeholder="Υποχρεωτική για απόρριψη"></textarea>
+        <div class="d-flex gap-2"><button class="btn btn-success btn-sm flex-grow-1" name="decision" value="approve" type="submit">Έγκριση</button><button class="btn btn-outline-danger btn-sm flex-grow-1" name="decision" value="reject" type="submit">Απόρριψη</button></div></form></div></div>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty"><i class="bi bi-inbox" aria-hidden="true"></i><h3>Κανένα αίτημα</h3></div>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="panel h-100"><div class="panel-head"><h2>Περίοδος διατήρησης</h2></div><div class="panel-body">
+    <p>Οι φάκελοι που έκλεισαν διατηρούνται <strong>{{ retention }} μήνες</strong>. Κατόπιν διαγράφονται τα αρχεία και τα προσωπικά στοιχεία, εκτός αν ο υποψήφιος επέτρεψε μεγαλύτερη διατήρηση.</p>
+    <p class="mb-3">Αιτήσεις που έχουν ξεπεράσει την περίοδο: <strong>{{ expired }}</strong></p>
+    <form method="post" action="{{ url_for('admin.privacy_purge') }}" data-confirm="Να διαγραφούν οριστικά τα προσωπικά δεδομένα των ληγμένων φακέλων;">{{ csrf() }}<button class="btn btn-outline-danger btn-sm" type="submit"{% if not expired %} disabled{% endif %}>Διαγραφή ληγμένων</button></form>
+  </div></div></div>
+  <div class="col-lg-8"><div class="panel h-100"><div class="panel-head"><h2>Αποστολές σε πάροχο γλωσσικού μοντέλου</h2></div>
+    {% if calls %}<div class="table-responsive"><table class="table table-stack"><thead><tr><th>Πότε</th><th>Αίτηση / έγγραφο</th><th>Πάροχος</th><th>Χαρακτ.</th><th>Αποκρ.</th><th>Έκβαση</th></tr></thead><tbody>
+    {% for c in calls %}<tr><td data-label="Πότε" class="text-nowrap">{{ c['created_at']|dt }}</td><td data-label="Αίτηση"><span class="mono">{{ c['protocol_no'] or '—' }}</span><span class="cell-sub">{{ c['original_filename'] or '' }}</span></td><td data-label="Πάροχος">{{ c['endpoint_host'] }}<span class="cell-sub">{{ c['model'] }}</span></td><td data-label="Χαρακτήρες">{{ c['chars_sent'] }}</td><td data-label="Αποκρύψεις">{{ c['redactions'] }}</td><td data-label="Έκβαση">{{ 'OK' if c['outcome'] == 'ok' else c['outcome'] }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="panel-body text-muted">Καμία αποστολή. {% if ai_engine['mode'] != 'llm' %}Δεν έχει οριστεί εξωτερικό μοντέλο· ο έλεγχος γίνεται τοπικά με κανόνες.{% endif %}</div>{% endif %}
+  </div></div>
+  <div class="col-12"><div class="panel"><div class="panel-head"><h2>Αρχείο λογοδοσίας</h2><span class="text-muted small">Τελευταίες 60 εγγραφές</span></div>
+    {% if log %}<div class="table-responsive"><table class="table table-stack"><thead><tr><th>Πότε</th><th>Ενέργεια</th><th>Υποκείμενο</th><th>Από</th><th>Λεπτομέρειες</th></tr></thead><tbody>
+    {% for l in log %}<tr><td data-label="Πότε" class="text-nowrap">{{ l['created_at']|dt }}</td><td data-label="Ενέργεια">{{ AUDIT_LABELS.get(l['action'], l['action']) }}</td><td data-label="Υποκείμενο">{{ l['s_last'] or '—' }} {{ l['s_first'] or '' }}</td><td data-label="Από">{% if l['a_last'] %}{{ l['a_last'] }} {{ l['a_first'] }}{% else %}σύστημα{% endif %}</td><td data-label="Λεπτομέρειες" class="text-muted">{{ l['details'] }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty"><i class="bi bi-journal" aria-hidden="true"></i><h3>Καμία καταγραφή</h3></div>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

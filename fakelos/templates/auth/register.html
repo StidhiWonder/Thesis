@@ -1,0 +1,30 @@
+{% extends "auth/layout.html" %}
+{% block title %}Εγγραφή{% endblock %}
+{% block content %}
+<h1 class="mb-1">Νέος λογαριασμός</h1>
+<p class="text-muted mb-4">Γράψτε το ονοματεπώνυμό σας όπως αναγράφεται στα δικαιολογητικά σας· με αυτό ελέγχεται ότι τα έγγραφα είναι δικά σας.</p>
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6"><label class="form-label" for="first_name">Όνομα</label>
+      <input class="form-control" id="first_name" name="first_name" value="{{ form['first_name'] }}" autocomplete="given-name" required></div>
+    <div class="col-sm-6"><label class="form-label" for="last_name">Επώνυμο</label>
+      <input class="form-control" id="last_name" name="last_name" value="{{ form['last_name'] }}" autocomplete="family-name" required></div>
+  </div>
+  <div class="mb-3"><label class="form-label" for="email">Email</label>
+    <input class="form-control" id="email" name="email" type="email" value="{{ form['email'] }}" autocomplete="email" required></div>
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6"><label class="form-label" for="password">Κωδικός</label>
+      <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+    <div class="col-sm-6"><label class="form-label" for="password_confirm">Επανάληψη κωδικού</label>
+      <input class="form-control" id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required></div>
+    <div class="col-12 form-text mt-1">Τουλάχιστον 8 χαρακτήρες, με γράμματα και αριθμούς ή σύμβολα.</div>
+  </div>
+  <div class="form-check mb-4">
+    <input class="form-check-input" type="checkbox" id="gdpr_consent" name="gdpr_consent" value="1" required>
+    <label class="form-check-label small" for="gdpr_consent">Συμφωνώ να τηρούνται τα στοιχεία μου για τη διαχείριση της αίτησής μου (Κανονισμός ΕΕ 2016/679). Μπορώ να δω, να κατεβάσω ή να ζητήσω τη διαγραφή τους οποτεδήποτε.</label>
+  </div>
+  <button class="btn btn-primary w-100" type="submit">Δημιουργία λογαριασμού</button>
+</form>
+<p class="mt-4 mb-0 text-center">Έχετε ήδη λογαριασμό; <a href="{{ url_for('auth.login') }}">Συνδεθείτε</a></p>
+{% endblock %}

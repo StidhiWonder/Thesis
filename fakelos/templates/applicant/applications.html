@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_tag, csrf %}
+{% block title %}Αιτήσεις{% endblock %}
+{% block crumb %}Αιτήσεις{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Οι αιτήσεις μου</h1><p>Όλες οι αιτήσεις σας, πρόχειρες και υποβεβλημένες.</p></div>
+  <form method="post" action="{{ url_for('applicant.new_application') }}">{{ csrf() }}
+    <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Νέα αίτηση</button></form>
+</div>
+<div class="panel">
+  {% if applications %}
+  <div class="table-responsive"><table class="table table-hover table-stack">
+    <thead><tr><th>Αίτηση</th><th>Πρόγραμμα</th><th>Κατάσταση</th><th>Αρχεία</th><th>Τελευταία αλλαγή</th><th></th></tr></thead>
+    <tbody>
+    {% for a in applications %}
+    {% set target = url_for('applicant.status', app_id=a['id']) if a['status'] != 'DRAFT' else url_for('applicant.step1', app_id=a['id']) %}
+    <tr>
+      <td data-label="Αίτηση"><a class="row-link mono" href="{{ target }}">{{ a['protocol_no'] or 'Πρόχειρη #' ~ a['id'] }}</a></td>
+      <td data-label="Πρόγραμμα">{{ a['program_name'] or '—' }}</td>
+      <td data-label="Κατάσταση">{{ status_tag(a['status']) }}</td>
+      <td data-label="Αρχεία">{{ a['doc_count'] }}</td>
+      <td data-label="Τελευταία αλλαγή">{{ a['updated_at']|dt }}</td>
+      <td class="text-end">
+        {% if a['status'] == 'DRAFT' %}
+          <a class="btn btn-light btn-sm" href="{{ target }}">Συνέχεια</a>
+          {% if not a['protocol_no'] %}
+          <form class="d-inline" method="post" action="{{ url_for('applicant.delete_application', app_id=a['id']) }}" data-confirm="Να διαγραφεί η πρόχειρη αίτηση μαζί με τα αρχεία της;">{{ csrf() }}
+            <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Διαγραφή πρόχειρης αίτησης"><i class="bi bi-trash me-0"></i></button></form>
+          {% endif %}
+        {% else %}<a class="btn btn-light btn-sm" href="{{ target }}">Προβολή</a>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty"><i class="bi bi-folder-plus" aria-hidden="true"></i><h3>Καμία αίτηση ακόμη</h3><p class="mb-0">Πατήστε «Νέα αίτηση» για να ξεκινήσετε.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

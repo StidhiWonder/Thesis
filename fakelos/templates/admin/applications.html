@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_tag, pagination %}
+{% block title %}Αιτήσεις{% endblock %}
+{% block crumb %}Αιτήσεις{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Αιτήσεις</h1><p>{{ total }} {{ 'αίτηση' if total == 1 else 'αιτήσεις' }}{% if filters['status'] or filters['program'] or filters['q'] %} με τα τρέχοντα φίλτρα{% endif %}.</p></div>
+  <a class="btn btn-light" href="{{ url_for('admin.export_applications', status=filters['status'] or none, program=filters['program'] or none, q=filters['q'] or none) }}"><i class="bi bi-download"></i>Εξαγωγή CSV</a></div>
+<form class="panel mb-3" method="get" role="search"><div class="panel-body"><div class="row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label" for="q">Αναζήτηση</label><input class="form-control" id="q" name="q" type="search" value="{{ filters['q'] }}" placeholder="Όνομα, email ή αρ. πρωτοκόλλου"></div>
+  <div class="col-md-3"><label class="form-label" for="status">Κατάσταση</label><select class="form-select" id="status" name="status" data-submit-on-change><option value="">Όλες</option>
+    {% for code in STATUS_ORDER if code != 'DRAFT' %}<option value="{{ code }}"{% if filters['status'] == code %} selected{% endif %}>{{ STATUS_LABELS[code][0] }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label" for="program">Πρόγραμμα</label><select class="form-select" id="program" name="program" data-submit-on-change><option value="">Όλα</option>
+    {% for p in programs %}<option value="{{ p['id'] }}"{% if filters['program'] == p['id'] %} selected{% endif %}>{{ p['name'] }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary flex-grow-1" type="submit">Εφαρμογή</button>{% if filters['status'] or filters['program'] or filters['q'] %}<a class="btn btn-light" href="{{ url_for('admin.applications') }}" aria-label="Καθαρισμός φίλτρων"><i class="bi bi-x-lg me-0"></i></a>{% endif %}</div>
+</div></div></form>
+<div class="panel">
+  {% if rows %}
+  <div class="table-responsive"><table class="table table-hover table-stack"><thead><tr><th>Υποψήφιος</th><th>Πρόγραμμα</th><th>Βαθμός πτυχίου</th><th>Αξιολόγηση</th><th>Κατάσταση</th><th>Υποβολή</th></tr></thead><tbody>
+  {% for a in rows %}<tr>
+    <td data-label="Υποψήφιος"><a class="row-link" href="{{ url_for('admin.application', app_id=a['id']) }}">{{ a['last_name'] }} {{ a['first_name'] }}</a><span class="cell-sub mono">{{ a['protocol_no'] }}</span></td>
+    <td data-label="Πρόγραμμα">{{ a['program_name'] }}</td><td data-label="Βαθμός πτυχίου">{{ a['gpa']|num }}</td><td data-label="Αξιολόγηση">{{ a['score']|num }}</td>
+    <td data-label="Κατάσταση">{{ status_tag(a['status']) }}</td><td data-label="Υποβολή" class="text-nowrap">{{ a['submitted_at']|dt }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="panel-foot">{{ pagination(page, pages, 'admin.applications', {'status': filters['status'] or none, 'program': filters['program'] or none, 'q': filters['q'] or none}) }}{% if pages <= 1 %}<span class="text-muted small">Εμφανίζονται όλες οι αιτήσεις.</span>{% endif %}</div>
+  {% else %}<div class="empty"><i class="bi bi-search" aria-hidden="true"></i><h3>Δεν βρέθηκαν αιτήσεις</h3><p class="mb-0">Αλλάξτε ή καθαρίστε τα φίλτρα.</p></div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_tag %}
+{% block title %}Επισκόπηση{% endblock %}
+{% block crumb %}Επισκόπηση{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Επισκόπηση</h1><p>Η εικόνα του τρέχοντος κύκλου αιτήσεων και όσα περιμένουν ενέργεια από τη γραμματεία.</p></div>
+  <a class="btn btn-light" href="{{ url_for('admin.export_applications') }}"><i class="bi bi-download"></i>Εξαγωγή CSV</a></div>
+<div class="kpis mb-4">
+  <div class="kpi"><div class="small-caps">Υποβεβλημένες αιτήσεις</div><div class="value">{{ overview['total'] }}</div><div class="hint">{{ overview['in_progress'] }} σε εξέλιξη</div></div>
+  <a class="kpi{% if attention['incomplete'] %} is-alert{% endif %}" href="{{ url_for('admin.applications', status='INCOMPLETE') }}"><div class="small-caps">Ελλιπείς</div><div class="value">{{ attention['incomplete'] }}</div><div class="hint">περιμένουν διόρθωση από υποψήφιο</div></a>
+  <a class="kpi{% if attention['decision'] %} is-alert{% endif %}" href="{{ url_for('admin.applications', status='EVALUATED') }}"><div class="small-caps">Προς απόφαση</div><div class="value">{{ attention['decision'] }}</div><div class="hint">αξιολογημένες ή με συνέντευξη</div></a>
+  <div class="kpi{% if attention['manual_docs'] %} is-alert{% endif %}"><div class="small-caps">Έγγραφα για έλεγχο</div><div class="value">{{ attention['manual_docs'] }}</div><div class="hint">δεν διαβάστηκαν αυτόματα</div></div>
+  <a class="kpi{% if attention['privacy'] %} is-alert{% endif %}" href="{{ url_for('admin.privacy') }}"><div class="small-caps">Αιτήματα δεδομένων</div><div class="value">{{ attention['privacy'] }}</div><div class="hint">προθεσμία απάντησης 1 μήνας</div></a>
+</div>
+<div class="row g-3">
+  <div class="col-xl-7"><div class="panel h-100"><div class="panel-head"><h2>Πρόσφατη δραστηριότητα</h2><a class="btn btn-light btn-sm" href="{{ url_for('admin.applications') }}">Όλες οι αιτήσεις</a></div>
+    {% if recent %}<div class="table-responsive"><table class="table table-hover table-stack"><thead><tr><th>Υποψήφιος</th><th>Πρόγραμμα</th><th>Κατάσταση</th><th>Υποβολή</th></tr></thead><tbody>
+    {% for a in recent %}<tr><td data-label="Υποψήφιος"><a class="row-link" href="{{ url_for('admin.application', app_id=a['id']) }}">{{ a['last_name'] }} {{ a['first_name'] }}</a><span class="cell-sub mono">{{ a['protocol_no'] }}</span></td>
+      <td data-label="Πρόγραμμα">{{ a['program_name'] }}</td><td data-label="Κατάσταση">{{ status_tag(a['status']) }}</td><td data-label="Υποβολή" class="text-nowrap">{{ a['submitted_at']|dt(false) }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty"><i class="bi bi-inbox" aria-hidden="true"></i><h3>Καμία αίτηση ακόμη</h3></div>{% endif %}
+  </div></div>
+  <div class="col-xl-5">
+    <div class="panel mb-3"><div class="panel-head"><h2>Αιτήσεις ανά στάδιο</h2></div><div class="panel-body">
+      {% set peak = (by_status|map(attribute=1)|max) if by_status else 1 %}
+      {% for status, count in by_status %}{% set label, tone = STATUS_LABELS[status] %}
+      <div class="mb-2"><div class="d-flex justify-content-between small"><span>{{ label }}</span><strong>{{ count }}</strong></div><div class="bar"><span class="tone-{{ tone }}" style="width: {{ (count / peak * 100)|round|int }}%"></span></div></div>
+      {% else %}<p class="text-muted mb-0">Δεν υπάρχουν δεδομένα.</p>{% endfor %}
+    </div></div>
+    <div class="panel"><div class="panel-head"><h2>Κάλυψη θέσεων</h2></div><div class="panel-body">
+      {% for p in by_program %}<div class="{{ '' if loop.last else 'mb-3' }}"><div class="d-flex justify-content-between small gap-2"><a href="{{ url_for('admin.program_settings', program_id=p['id']) }}">{{ p['name'] }}</a><span class="text-nowrap"><strong>{{ p['accepted'] }}</strong> / {{ p['max_positions'] }} θέσεις · {{ p['submitted'] }} αιτήσεις</span></div>
+        <div class="bar"><span class="tone-ok" style="width: {{ [(p['accepted'] / p['max_positions'] * 100)|round|int, 100]|min }}%"></span></div></div>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

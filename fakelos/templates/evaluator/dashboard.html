@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_tag %}
+{% block title %}Φάκελοι{% endblock %}
+{% block crumb %}Φάκελοι προς αξιολόγηση{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Φάκελοι προς αξιολόγηση</h1><p>Αιτήσεις που πέρασαν τον έλεγχο πληρότητας. Κάθε αξιολογητής βαθμολογεί ανεξάρτητα.</p></div></div>
+<div class="kpis mb-4">
+  <a class="kpi{% if pending %} is-alert{% endif %}" href="{{ url_for('evaluator.dashboard', view='pending') }}"><div class="small-caps">Περιμένουν τη βαθμολογία σας</div><div class="value">{{ pending|length }}</div></a>
+  <a class="kpi" href="{{ url_for('evaluator.dashboard', view='done') }}"><div class="small-caps">Έχετε αξιολογήσει</div><div class="value">{{ done|length }}</div></a>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>{{ 'Αξιολογημένοι φάκελοι' if view == 'done' else 'Σε αναμονή' }}</h2>
+    <div class="btn-group"><a class="btn btn-sm btn-{{ 'primary' if view != 'done' else 'light' }}" href="{{ url_for('evaluator.dashboard', view='pending') }}">Σε αναμονή</a><a class="btn btn-sm btn-{{ 'primary' if view == 'done' else 'light' }}" href="{{ url_for('evaluator.dashboard', view='done') }}">Αξιολογημένοι</a></div></div>
+  {% if rows %}
+  <div class="table-responsive"><table class="table table-hover table-stack"><thead><tr><th>Υποψήφιος</th><th>Πρόγραμμα</th><th>Πτυχίο</th><th>Βαθμός</th><th>Κατάσταση</th><th>{{ 'Η βαθμολογία σας' if view == 'done' else 'Αξιολογήσεις' }}</th><th></th></tr></thead><tbody>
+  {% for a in rows %}<tr>
+    <td data-label="Υποψήφιος"><a class="row-link" href="{{ url_for('evaluator.review', app_id=a['id']) }}">{{ a['last_name'] }} {{ a['first_name'] }}</a><span class="cell-sub mono">{{ a['protocol_no'] }}</span></td>
+    <td data-label="Πρόγραμμα">{{ a['program_name'] }}</td>
+    <td data-label="Πτυχίο">{{ a['degree_title'] }}<span class="cell-sub">{{ a['institution'] }}</span></td>
+    <td data-label="Βαθμός">{{ a['gpa']|num }}</td>
+    <td data-label="Κατάσταση">{{ status_tag(a['status']) }}</td>
+    <td data-label="Αξιολογήσεις">{{ a['my_score']|num if view == 'done' else a['evaluation_count'] }}</td>
+    <td class="text-end"><a class="btn btn-light btn-sm" href="{{ url_for('evaluator.review', app_id=a['id']) }}">{{ 'Προβολή' if view == 'done' else 'Αξιολόγηση' }}</a></td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty"><i class="bi bi-clipboard-check" aria-hidden="true"></i><h3>{{ 'Δεν έχετε αξιολογήσει φακέλους ακόμη' if view == 'done' else 'Δεν εκκρεμεί κανένας φάκελος' }}</h3><p class="mb-0">Θα ειδοποιηθείτε όταν μια αίτηση περάσει τον έλεγχο πληρότητας.</p></div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Δικαιολογητικά{% endblock %}
+{% block crumb %}<a href="{{ url_for('applicant.applications') }}">Αιτήσεις</a> / Βήμα 3{% endblock %}
+{% block content %}
+{% with heading='Δικαιολογητικά', lead='Ανεβάστε ένα αρχείο για κάθε δικαιολογητικό (PDF, DOCX, JPG ή PNG, έως 10 MB). Προτιμήστε PDF με κείμενο και όχι φωτογραφία, ώστε να ελεγχθεί αυτόματα.' %}{% include "applicant/_wizard_head.html" %}{% endwith %}
+{% set ns = namespace(missing=0) %}
+<div class="panel mb-3">
+  <div class="panel-head"><h2>Τι ζητά το πρόγραμμα</h2><span class="text-muted small">{{ uploaded|length }} από {{ config['documents']|length }} αρχεία</span></div>
+  {% for doc in config['documents'] %}
+  {% set file = uploaded.get(doc['doc_type']) %}
+  {% if doc['is_required'] and not file %}{% set ns.missing = ns.missing + 1 %}{% endif %}
+  <div class="doc-row" id="doc-{{ doc['doc_type'] }}">
+    <div class="doc-icon{% if file %} is-ok{% endif %}"><i class="bi bi-{{ 'file-earmark-check' if file else 'file-earmark-arrow-up' }}" aria-hidden="true"></i></div>
+    <div>
+      <div class="doc-title">{{ doc['label'] }} <span class="tag plain tone-{{ 'warn' if doc['is_required'] else 'draft' }}">{{ 'Υποχρεωτικό' if doc['is_required'] else 'Προαιρετικό' }}</span></div>
+      {% if file %}<div class="doc-meta"><a href="{{ url_for('files.download', doc_id=file['id']) }}" target="_blank" rel="noopener">{{ file['original_filename'] }}</a> · {{ file['file_size']|filesize }} · {{ file['uploaded_at']|dt }}</div>
+      {% elif doc['expected_content'] %}<div class="doc-meta">{{ doc['expected_content'] }}</div>{% endif %}
+    </div>
+    <div class="doc-actions d-flex gap-2">
+      <form method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="doc_type" value="{{ doc['doc_type'] }}">
+        <label class="btn btn-{{ 'light' if file else 'outline-primary' }} btn-sm file-pick mb-0"><i class="bi bi-upload"></i>{{ 'Αντικατάσταση' if file else 'Επιλογή αρχείου' }}
+          <input type="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png" data-autosubmit data-max-bytes="10485760" aria-label="Αρχείο για: {{ doc['label'] }}"></label>
+        <noscript><button class="btn btn-primary btn-sm" type="submit">Ανέβασμα</button></noscript></form>
+      {% if file %}<form method="post" action="{{ url_for('applicant.delete_document', app_id=app['id'], doc_id=file['id']) }}" data-confirm="Να αφαιρεθεί το αρχείο;">{{ csrf() }}
+        <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Αφαίρεση: {{ doc['label'] }}"><i class="bi bi-trash me-0"></i></button></form>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% if ns.missing %}<p class="text-muted"><i class="bi bi-info-circle me-1"></i>Λείπουν ακόμη {{ ns.missing }} υποχρεωτικά δικαιολογητικά. Μπορείτε να συνεχίσετε και να τα προσθέσετε πριν την υποβολή.</p>{% endif %}
+<div class="d-flex justify-content-between">
+  <a class="btn btn-light" href="{{ url_for('applicant.step2', app_id=app['id']) }}"><i class="bi bi-arrow-left"></i>Πίσω</a>
+  <a class="btn btn-primary" href="{{ url_for('applicant.review', app_id=app['id']) }}">Έλεγχος και υποβολή<i class="bi bi-arrow-right ms-2 me-0"></i></a>
+</div>
+{% endblock %}

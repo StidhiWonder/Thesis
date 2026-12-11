@@ -1,0 +1,29 @@
+{% extends "auth/layout.html" %}
+{% block title %}Σύνδεση{% endblock %}
+{% block content %}
+<h1 class="mb-1">Σύνδεση</h1>
+<p class="text-muted mb-4">Συνεχίστε την αίτησή σας ή δείτε την πορεία της.</p>
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label" for="email">Email</label>
+    <input class="form-control" id="email" name="email" type="email" value="{{ email }}" autocomplete="username" required autofocus>
+  </div>
+  <div class="mb-4">
+    <label class="form-label" for="password">Κωδικός</label>
+    <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+  </div>
+  <button class="btn btn-primary w-100" type="submit">Σύνδεση</button>
+</form>
+<p class="mt-4 mb-0 text-center">Πρώτη φορά εδώ; <a href="{{ url_for('auth.register') }}">Δημιουργήστε λογαριασμό υποψηφίου</a></p>
+{% if demo_mode %}
+<div class="demo-box mt-4">
+  <div class="small-caps mb-1">Λογαριασμοί επίδειξης</div>
+  <table><tbody>
+    <tr><td>Υποψήφιος</td><td class="mono">applicant@email.com</td><td class="mono">test1234</td></tr>
+    <tr><td>Αξιολογητής</td><td class="mono">evaluator@uni.gr</td><td class="mono">eval1234</td></tr>
+    <tr><td>Γραμματεία</td><td class="mono">admin@uni.gr</td><td class="mono">admin1234</td></tr>
+  </tbody></table>
+</div>
+{% endif %}
+{% endblock %}

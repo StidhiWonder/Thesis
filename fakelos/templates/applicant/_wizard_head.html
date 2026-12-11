@@ -1,0 +1,6 @@
+{% from "macros.html" import stepper %}
+<div class="page-head">
+  <div><div class="small-caps">{{ app['protocol_no'] or 'Πρόχειρη αίτηση' }}{% if app['program_name'] %} · {{ app['program_name'] }}{% endif %}</div>
+  <h1>{{ heading }}</h1><p>{{ lead }}</p></div>
+</div>
+{{ stepper(app, step) }}

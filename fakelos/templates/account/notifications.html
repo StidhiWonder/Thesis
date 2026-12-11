@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Ειδοποιήσεις{% endblock %}
+{% block crumb %}Ειδοποιήσεις{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Ειδοποιήσεις</h1><p>Ό,τι άλλαξε στις αιτήσεις που σας αφορούν.</p></div></div>
+<div class="panel notice-list">
+  {% for n in notifications %}
+  <a href="{{ n['link'] or '#' }}" class="{{ '' if n['is_read'] else 'unread' }}">
+    <div class="d-flex justify-content-between gap-3"><strong>{{ n['title'] }}</strong><time class="text-muted small text-nowrap">{{ n['created_at']|dt }}</time></div>
+    {% if n['message'] %}<div class="text-muted">{{ n['message'] }}</div>{% endif %}
+  </a>
+  {% else %}
+  <div class="empty"><i class="bi bi-bell-slash" aria-hidden="true"></i><h3>Καμία ειδοποίηση ακόμη</h3><p class="mb-0">Θα ενημερωθείτε εδώ για κάθε αλλαγή.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

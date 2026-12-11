@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_tag, track, csrf %}
+{% block title %}Αρχική{% endblock %}
+{% block crumb %}Αρχική{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Καλώς ήρθατε, {{ current_user['first_name'] }}</h1>
+  <p>Εδώ βλέπετε πού βρίσκεται κάθε αίτησή σας και ποιο είναι το επόμενο βήμα.</p></div>
+</div>
+
+{% for i in interviews %}
+<div class="alert alert-info" role="status"><i class="bi bi-calendar-check" aria-hidden="true"></i>
+  <div><strong>Συνέντευξη {{ i['scheduled_date']|longdate }} στις {{ i['scheduled_time'] }}</strong> — {{ i['location'] }} (αίτηση {{ i['protocol_no'] }})</div></div>
+{% endfor %}
+
+{% for a in applications %}
+<section class="panel mb-4" aria-labelledby="app-{{ a['id'] }}">
+  <div class="panel-head">
+    <div><div class="small-caps">{{ a['protocol_no'] or 'Πρόχειρη αίτηση' }}</div>
+      <h2 id="app-{{ a['id'] }}">{{ a['program_name'] or 'Δεν έχει επιλεγεί πρόγραμμα' }}</h2></div>
+    {{ status_tag(a['status']) }}
+  </div>
+  <div class="panel-body">
+    {% if a['status'] == 'DRAFT' %}
+      <p class="mb-3 text-muted">{% if a['protocol_no'] %}Η αίτηση είναι ανοιχτή για διόρθωση. Υποβάλετέ την ξανά όταν είστε έτοιμοι.{% else %}Έχετε συμπληρώσει {{ a['current_step'] - 1 }} από 3 βήματα και έχετε ανεβάσει {{ a['doc_count'] }} αρχεία.{% endif %}
+      {% if a['program_deadline'] %}{% set left = a['program_deadline']|days_until %} Προθεσμία: <strong>{{ a['program_deadline']|d }}</strong>{% if left is not none and left >= 0 %} (σε {{ left }} ημέρες){% endif %}.{% endif %}</p>
+      <a class="btn btn-primary" href="{{ url_for(['applicant.step1', 'applicant.step2', 'applicant.step3', 'applicant.review'][[a['current_step'], 4]|min - 1], app_id=a['id']) }}"><i class="bi bi-pencil"></i>Συνέχεια συμπλήρωσης</a>
+    {% else %}
+      <div class="mb-4 mt-1">{{ track(a['status']) }}</div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        {% if a['status'] == 'INCOMPLETE' %}
+          <a class="btn btn-primary" href="{{ url_for('applicant.check', app_id=a['id']) }}"><i class="bi bi-exclamation-circle"></i>Δείτε τι πρέπει να διορθωθεί</a>
+        {% elif a['status'] == 'INTERVIEW_REQUIRED' %}
+          <a class="btn btn-primary" href="{{ url_for('applicant.interview', app_id=a['id']) }}"><i class="bi bi-calendar-plus"></i>Κλείστε ώρα συνέντευξης</a>
+        {% endif %}
+        <a class="btn btn-light" href="{{ url_for('applicant.status', app_id=a['id']) }}">Πορεία αίτησης</a>
+        <span class="text-muted small ms-auto">Υποβλήθηκε {{ a['submitted_at']|dt }}</span>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% else %}
+<div class="panel mb-4"><div class="empty">
+  <i class="bi bi-folder-plus" aria-hidden="true"></i><h3>Δεν έχετε ξεκινήσει αίτηση</h3>
+  <p>Επιλέξτε ένα από τα προγράμματα που δέχονται αιτήσεις. Μπορείτε να διακόψετε και να συνεχίσετε όποτε θέλετε.</p>
+</div></div>
+{% endfor %}
+
+<h2 class="mt-5 mb-3">Προγράμματα που δέχονται αιτήσεις</h2>
+<div class="row g-3">
+  {% for p in open_programs %}
+  <div class="col-md-6 col-xl-4"><div class="panel h-100 d-flex flex-column">
+    <div class="panel-body flex-grow-1">
+      <h3>{{ p['name'] }}</h3>
+      <p class="text-muted small mb-3">{{ p['description'] }}</p>
+      <dl class="deflist small mb-0">
+        <dt>Προθεσμία</dt><dd>{{ p['deadline']|d if p['deadline'] else 'Ανοιχτή' }}</dd>
+        <dt>Θέσεις</dt><dd>{{ p['max_positions'] }}</dd>
+        <dt>Ελάχιστος βαθμός</dt><dd>{{ p['min_gpa']|num }}</dd>
+        <dt>Συνέντευξη</dt><dd>{{ 'Ναι' if p['requires_interview'] else 'Όχι' }}</dd>
+      </dl>
+    </div>
+    <form class="panel-foot" method="post" action="{{ url_for('applicant.new_application') }}">{{ csrf() }}
+      <input type="hidden" name="program_id" value="{{ p['id'] }}">
+      <button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-plus-lg"></i>Νέα αίτηση</button></form>
+  </div></div>
+  {% else %}
+  <div class="col-12"><div class="panel"><div class="empty"><i class="bi bi-calendar-x" aria-hidden="true"></i><h3>Κανένα πρόγραμμα δεν δέχεται αιτήσεις αυτή τη στιγμή</h3></div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

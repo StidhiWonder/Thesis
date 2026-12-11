@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}{{ program['name'] }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('admin.program_list') }}">Προγράμματα</a> / Ρυθμίσεις{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="small-caps">Ρυθμίσεις προγράμματος</div><h1>{{ program['name'] }}</h1>
+  <p>{{ application_count }} υποβεβλημένες αιτήσεις. Οι αλλαγές ισχύουν για τους επόμενους ελέγχους πληρότητας.</p></div></div>
+<form method="post" action="{{ url_for('admin.program_parameters', program_id=program['id']) }}" class="panel mb-4">{{ csrf() }}
+  <div class="panel-head"><h2>Παράμετροι</h2></div>
+  <div class="panel-body"><div class="row g-3">
+    <div class="col-md-8"><label class="form-label" for="name">Όνομα</label><input class="form-control" id="name" name="name" value="{{ program['name'] }}" required maxlength="150"></div>
+    <div class="col-md-4"><label class="form-label" for="deadline">Προθεσμία υποβολής</label><input class="form-control" id="deadline" name="deadline" type="date" value="{{ program['deadline'] or '' }}"></div>
+    <div class="col-12"><label class="form-label" for="description">Περιγραφή</label><textarea class="form-control" id="description" name="description" rows="2" maxlength="500">{{ program['description'] or '' }}</textarea></div>
+    <div class="col-md-3"><label class="form-label" for="max_positions">Θέσεις</label><input class="form-control" id="max_positions" name="max_positions" type="number" min="1" max="1000" value="{{ program['max_positions'] }}" required></div>
+    <div class="col-md-3"><label class="form-label" for="min_gpa">Ελάχιστος βαθμός πτυχίου</label><input class="form-control" id="min_gpa" name="min_gpa" type="number" min="0" max="10" step="0.1" value="{{ program['min_gpa'] }}" required></div>
+    <div class="col-md-6 d-flex flex-column justify-content-end gap-1">
+      {% for name, label in [('is_active', 'Το πρόγραμμα είναι ενεργό'), ('requires_interview', 'Συνέντευξη μετά την αξιολόγηση'), ('requires_tertiary', 'Δεκτοί μόνο τίτλοι ΑΕΙ/ΤΕΙ (όχι ΙΕΚ, ΚΕΚ, κολλέγια)'), ('ai_verify_enabled', 'Αυτόματος έλεγχος περιεχομένου εγγράφων')] %}
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="{{ name }}" name="{{ name }}" value="1"{% if program[name] %} checked{% endif %}><label class="form-check-label" for="{{ name }}">{{ label }}</label></div>{% endfor %}
+    </div>
+    <div class="col-12"><fieldset><legend class="form-label">Υποχρεωτικά πεδία της φόρμας</legend><div class="row g-1">
+      {% for name, label in ALL_FIELDS.items() if name != 'program_id' %}<div class="col-sm-6 col-lg-4"><div class="form-check"><input class="form-check-input" type="checkbox" id="rf-{{ name }}" name="required_fields" value="{{ name }}"{% if name in required %} checked{% endif %}><label class="form-check-label" for="rf-{{ name }}">{{ label }}</label></div></div>{% endfor %}
+    </div></fieldset></div>
+  </div></div>
+  <div class="panel-foot text-end"><button class="btn btn-primary" type="submit">Αποθήκευση παραμέτρων</button></div>
+</form>
+
+<div class="d-flex justify-content-between align-items-end mb-3" id="documents"><div><h2 class="mb-1">Δικαιολογητικά που ζητά το πρόγραμμα</h2>
+  <p class="text-muted mb-0">Για κάθε δικαιολογητικό ορίζετε αν είναι υποχρεωτικό, αν ελέγχεται το περιεχόμενό του και τι πρέπει να περιέχει.</p></div>
+  <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#add-doc" aria-expanded="false" aria-controls="add-doc"><i class="bi bi-plus-lg"></i>Προσθήκη</button></div>
+<div class="collapse mb-3" id="add-doc"><form method="post" action="{{ url_for('admin.program_document_add', program_id=program['id']) }}" class="panel">{{ csrf() }}<div class="panel-body"><div class="row g-3">
+  <div class="col-md-5"><label class="form-label" for="nd-label">Ονομασία</label><input class="form-control" id="nd-label" name="label" required maxlength="120" placeholder="π.χ. Βεβαίωση προϋπηρεσίας"></div>
+  <div class="col-md-3"><label class="form-label" for="nd-code">Κωδικός <span class="text-muted fw-normal">(προαιρετικό)</span></label><input class="form-control mono" id="nd-code" name="doc_type" maxlength="40" pattern="[A-Za-z0-9_ ]*" placeholder="work_proof"></div>
+  <div class="col-md-4 d-flex flex-column justify-content-end">
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="nd-req" name="is_required" value="1" checked><label class="form-check-label" for="nd-req">Υποχρεωτικό</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="nd-ai" name="ai_verify" value="1" checked><label class="form-check-label" for="nd-ai">Έλεγχος περιεχομένου</label></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" id="nd-id" name="verify_identity" value="1" checked><label class="form-check-label" for="nd-id">Πρέπει να ανήκει στον υποψήφιο</label></div></div>
+  <div class="col-12"><label class="form-label" for="nd-exp">Τι πρέπει να περιέχει</label><textarea class="form-control" id="nd-exp" name="expected_content" rows="2" maxlength="1000" placeholder="Η περιγραφή αυτή δίνεται στον αυτόματο έλεγχο και εμφανίζεται στον υποψήφιο."></textarea></div>
+</div></div><div class="panel-foot text-end"><button class="btn btn-primary" type="submit">Προσθήκη δικαιολογητικού</button></div></form></div>
+
+{% for doc in documents %}
+<form method="post" action="{{ url_for('admin.program_document_update', program_id=program['id'], doc_cfg_id=doc['id']) }}" class="panel mb-3">{{ csrf() }}
+  <div class="panel-body"><div class="row g-3 align-items-start">
+    <div class="col-lg-4"><label class="form-label" for="l-{{ doc['id'] }}">Ονομασία</label><input class="form-control" id="l-{{ doc['id'] }}" name="label" value="{{ doc['label'] }}" required maxlength="120"><div class="form-text mono">{{ doc['doc_type'] }}</div></div>
+    <div class="col-lg-5"><label class="form-label" for="x-{{ doc['id'] }}">Τι πρέπει να περιέχει</label><textarea class="form-control" id="x-{{ doc['id'] }}" name="expected_content" rows="3" maxlength="1000">{{ doc['expected_content'] or '' }}</textarea></div>
+    <div class="col-lg-3">
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="r-{{ doc['id'] }}" name="is_required" value="1"{% if doc['is_required'] %} checked{% endif %}><label class="form-check-label" for="r-{{ doc['id'] }}">Υποχρεωτικό</label></div>
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="a-{{ doc['id'] }}" name="ai_verify" value="1"{% if doc['ai_verify'] %} checked{% endif %}><label class="form-check-label" for="a-{{ doc['id'] }}">Έλεγχος περιεχομένου</label></div>
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="i-{{ doc['id'] }}" name="verify_identity" value="1"{% if doc['verify_identity'] %} checked{% endif %}><label class="form-check-label" for="i-{{ doc['id'] }}">Ανήκει στον υποψήφιο</label></div>
+      <div class="d-flex gap-2 mt-3"><button class="btn btn-primary btn-sm" type="submit" name="action" value="save">Αποθήκευση</button>
+        <button class="btn btn-outline-danger btn-sm" type="submit" name="action" value="delete" aria-label="Αφαίρεση: {{ doc['label'] }}" formnovalidate><i class="bi bi-trash me-0"></i></button></div>
+    </div>
+  </div></div>
+</form>
+{% else %}<div class="panel"><div class="empty"><i class="bi bi-file-earmark-plus" aria-hidden="true"></i><h3>Το πρόγραμμα δεν ζητά δικαιολογητικά</h3><p class="mb-0">Προσθέστε το πρώτο με το κουμπί «Προσθήκη».</p></div></div>{% endfor %}
+{% endblock %}

@@ -1,0 +1,97 @@
+{% macro status_tag(status) -%}
+  {%- set label, tone = STATUS_LABELS.get(status, (status, 'draft')) -%}
+  <span class="tag tone-{{ tone }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro doc_tag(status) -%}
+  {%- set label, tone = DOC_STATUS_LABELS.get(status, (status, 'draft')) -%}
+  <span class="tag tone-{{ tone }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro field(name, label, value='', type='text', required=false, error=none, help=none, attrs='') %}
+<div>
+  <label class="form-label" for="f-{{ name }}">{{ label }}{% if required %}<span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  <input class="form-control{% if error %} is-invalid{% endif %}" id="f-{{ name }}" name="{{ name }}" type="{{ type }}"
+         value="{{ value if value is not none else '' }}" {% if error %}aria-describedby="e-{{ name }}" aria-invalid="true"{% endif %} {{ attrs|safe }}>
+  {% if error %}<div class="invalid-feedback" id="e-{{ name }}">{{ error }}</div>{% endif %}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro stepper(app, step) %}
+{% set steps = [('applicant.step1', 'Πρόγραμμα και στοιχεία'), ('applicant.step2', 'Σπουδές'), ('applicant.step3', 'Δικαιολογητικά'), ('applicant.review', 'Έλεγχος και υποβολή')] %}
+<ol class="stepper" aria-label="Βήματα αίτησης">
+  {% for endpoint, label in steps %}
+  {% set n = loop.index %}
+  <li>
+    {% if n == step %}<span class="step current" aria-current="step"><span class="n"></span>{{ label }}</span>
+    {% elif n <= app['current_step'] or n < step %}<a class="{{ 'done' if n < step or n < app['current_step'] else '' }}" href="{{ url_for(endpoint, app_id=app['id']) }}"><span class="n"></span>{{ label }}</a>
+    {% else %}<span class="step"><span class="n"></span>{{ label }}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro track(status) %}
+{% set rank = {'DRAFT': 0, 'SUBMITTED': 1, 'AI_CHECKING': 1, 'INCOMPLETE': 1, 'COMPLETE': 2, 'UNDER_EVALUATION': 2, 'EVALUATED': 3, 'INTERVIEW_REQUIRED': 3, 'INTERVIEW_SCHEDULED': 3, 'INTERVIEWED': 4, 'ACCEPTED': 5, 'REJECTED': 5} %}
+{% set r = rank.get(status, 0) %}
+<ol class="track" aria-label="Πορεία αίτησης">
+  {% for code, label in TRACK %}
+  {% set i = loop.index %}
+  <li class="{% if status == 'INCOMPLETE' and i == 2 %}failed{% elif status == 'REJECTED' and i == 5 %}failed{% elif i <= r %}done{% elif i == r + 1 %}current{% endif %}">
+    {{ 'Απόρριψη' if status == 'REJECTED' and i == 5 else label }}</li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro empty(icon, title, text='') %}
+<div class="empty"><i class="bi bi-{{ icon }}" aria-hidden="true"></i><h3>{{ title }}</h3>{% if text %}<p class="mb-0">{{ text }}</p>{% endif %}{{ caller() if caller else '' }}</div>
+{% endmacro %}
+
+{% macro document_list(documents, labels, show_engine=false) %}
+{% for doc in documents %}
+{% set tone = DOC_STATUS_LABELS.get(doc['ai_status'], ('', 'draft'))[1] %}
+<div class="doc-row" id="doc-{{ doc['id'] }}">
+  <div class="doc-icon is-{{ tone }}"><i class="bi bi-file-earmark-{{ 'check' if tone == 'ok' else ('x' if tone == 'bad' else 'text') }}" aria-hidden="true"></i></div>
+  <div>
+    <div class="doc-title">{{ labels.get(doc['doc_type'], doc['doc_type']) }} {{ doc_tag(doc['ai_status']) }}</div>
+    <div class="doc-meta"><a href="{{ url_for('files.download', doc_id=doc['id']) }}" target="_blank" rel="noopener">{{ doc['original_filename'] }}</a> · {{ doc['file_size']|filesize }}{% if show_engine and doc['ai_engine'] %} · έλεγχος: {{ {'llm': 'γλωσσικό μοντέλο', 'rules': 'κανόνες', 'manual': 'γραμματεία'}.get(doc['ai_engine'], doc['ai_engine']) }}{% if doc['ai_confidence'] is not none %} (βεβαιότητα {{ (doc['ai_confidence'] * 100)|round|int }}%){% endif %}{% endif %}</div>
+    {% if doc['ai_comment'] %}<div class="doc-note">{{ doc['ai_comment'] }}</div>{% endif %}
+    {% set found = doc['ai_extracted']|from_json %}
+    {% if found %}<div class="extracted">{% for key, value in found.items() if key in EXTRACTED_LABELS and value %}<span><b>{{ EXTRACTED_LABELS[key] }}</b>{{ value }}</span>{% endfor %}</div>{% endif %}
+  </div>
+  <div class="doc-actions">{{ caller(doc) if caller else '' }}</div>
+</div>
+{% else %}
+<div class="empty"><i class="bi bi-folder2-open" aria-hidden="true"></i><h3>Δεν υπάρχουν αρχεία</h3></div>
+{% endfor %}
+{% endmacro %}
+
+{% macro check_report(result) %}
+{% if result['issues'] %}
+<h3 class="mb-2">Τι πρέπει να διορθωθεί</h3>
+<ul class="issue-list mb-4">{% for item in result['issues'] %}<li><i class="bi bi-x-circle-fill text-danger" aria-hidden="true"></i><span>{{ item }}</span></li>{% endfor %}</ul>
+{% endif %}
+{% if result['warnings'] %}
+<h3 class="mb-2">Θα ελεγχθούν από τη γραμματεία</h3>
+<ul class="issue-list mb-4">{% for item in result['warnings'] %}<li><i class="bi bi-exclamation-triangle-fill" style="color: var(--warn)" aria-hidden="true"></i><span>{{ item }}</span></li>{% endfor %}</ul>
+{% endif %}
+{% if result['recommendations'] %}
+<h3 class="mb-2">Προαιρετικά</h3>
+<ul class="issue-list mb-0">{% for item in result['recommendations'] %}<li><i class="bi bi-info-circle" style="color: var(--info)" aria-hidden="true"></i><span>{{ item }}</span></li>{% endfor %}</ul>
+{% endif %}
+{% endmacro %}
+
+{% macro pagination(page, pages, endpoint, args) %}
+{% if pages > 1 %}
+<nav class="d-flex justify-content-between align-items-center" aria-label="Σελίδες">
+  <span class="text-muted small">Σελίδα {{ page }} από {{ pages }}</span>
+  <div class="btn-group">
+    <a class="btn btn-light btn-sm{% if page <= 1 %} disabled{% endif %}" href="{{ url_for(endpoint, page=page - 1, **args) }}"><i class="bi bi-chevron-left"></i>Προηγούμενη</a>
+    <a class="btn btn-light btn-sm{% if page >= pages %} disabled{% endif %}" href="{{ url_for(endpoint, page=page + 1, **args) }}">Επόμενη<i class="bi bi-chevron-right ms-1 me-0"></i></a>
+  </div>
+</nav>
+{% endif %}
+{% endmacro %}

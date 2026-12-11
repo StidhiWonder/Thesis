@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_tag, csrf, document_list, check_report %}
+{% block title %}Αξιολόγηση {{ app['protocol_no'] }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('evaluator.dashboard') }}">Φάκελοι</a> / {{ app['protocol_no'] }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="small-caps">{{ app['protocol_no'] }} · {{ app['program_name'] }}</div><h1>{{ app['first_name'] }} {{ app['last_name'] }}</h1></div>{{ status_tag(app['status']) }}</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="panel mb-3"><div class="panel-head"><h2>Στοιχεία υποψηφίου</h2></div><div class="panel-body"><dl class="deflist">
+      <dt>Ίδρυμα</dt><dd>{{ app['institution'] or '—' }}</dd><dt>Τίτλος πτυχίου</dt><dd>{{ app['degree_title'] or '—' }}</dd>
+      <dt>Βαθμός πτυχίου</dt><dd>{{ app['gpa']|num }}</dd><dt>Έτος αποφοίτησης</dt><dd>{{ app['graduation_year'] or '—' }}</dd>
+      <dt>Αγγλικά</dt><dd>{{ app['english_level'] or '—' }}{% if app['english_cert'] %} · {{ app['english_cert'] }}{% endif %}</dd>
+      <dt>Εμπειρία</dt><dd style="white-space: pre-line">{{ app['work_experience'] or '—' }}</dd></dl></div></div>
+    <div class="panel mb-3"><div class="panel-head"><h2>Δικαιολογητικά</h2>{% if result %}<span class="tag tone-{{ 'ok' if result['is_complete'] else 'bad' }}">Πληρότητα {{ result['score'] }}%</span>{% endif %}</div>
+      {{ document_list(documents, labels, show_engine=true) }}
+      <div class="panel-foot small text-muted"><i class="bi bi-info-circle me-1"></i>Ο αυτόματος έλεγχος είναι βοηθητικός. Ανοίξτε τα έγγραφα για να σχηματίσετε δική σας κρίση· κάθε προβολή καταγράφεται.</div></div>
+    {% if result and (result['warnings']) %}<div class="panel"><div class="panel-head"><h2>Σημειώσεις ελέγχου</h2></div><div class="panel-body">{{ check_report({'issues': [], 'warnings': result['warnings'], 'recommendations': []}) }}</div></div>{% endif %}
+  </div>
+  <div class="col-lg-5">
+    {% if can_score %}
+    <form method="post" class="panel mb-3" data-score-form novalidate>{{ csrf() }}
+      <div class="panel-head"><h2>{{ 'Η αξιολόγησή σας' if own and own['is_submitted'] else 'Αξιολόγηση' }}</h2><span class="small-caps">Κλίμακα 0–10</span></div>
+      <div class="panel-body">
+        {% for name, label in criteria %}
+        <div class="row align-items-center g-2 mb-2"><label class="col-8 col-form-label" for="s-{{ name }}">{{ label }}</label>
+          <div class="col-4"><input class="form-control text-end" id="s-{{ name }}" name="{{ name }}" type="number" min="0" max="10" step="0.5" required data-score
+            value="{{ form[name] if form else (own[name] if own and own[name] is not none else '') }}"></div></div>
+        {% endfor %}
+        <div class="d-flex justify-content-between align-items-baseline border-top pt-3 mt-3"><span class="small-caps">Μέσος όρος</span><span class="display" style="font-size:1.9rem" data-score-mean aria-live="polite">—</span></div>
+        <label class="form-label mt-3" for="comments">Σχόλια προς την επιτροπή</label>
+        <textarea class="form-control" id="comments" name="comments" rows="4" maxlength="4000">{{ form['comments'] if form else (own['comments'] if own else '') or '' }}</textarea>
+        <div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="flagged" name="flagged" value="1"{% if (form and form.get('flagged')) or (not form and own and own['flagged_for_discussion']) %} checked{% endif %}>
+          <label class="form-check-label" for="flagged">Να συζητηθεί στην επιτροπή</label></div>
+      </div>
+      <div class="panel-foot text-end"><button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i>{{ 'Ενημέρωση αξιολόγησης' if own and own['is_submitted'] else 'Καταχώριση αξιολόγησης' }}</button></div>
+    </form>
+    {% elif own %}
+    <div class="panel mb-3"><div class="panel-head"><h2>Η αξιολόγησή σας</h2></div><div class="panel-body"><dl class="deflist">
+      {% for name, label in criteria %}<dt>{{ label }}</dt><dd>{{ own[name]|num }}</dd>{% endfor %}<dt>Μέσος όρος</dt><dd><strong>{{ own['average_score']|num }}</strong></dd></dl>
+      {% if own['comments'] %}<p class="mt-3 mb-0 text-muted">{{ own['comments'] }}</p>{% endif %}<p class="small text-muted mt-3 mb-0">Η διαδικασία έχει ολοκληρωθεί και η αξιολόγηση δεν αλλάζει.</p></div></div>
+    {% endif %}
+    <div class="panel"><div class="panel-head"><h2>Σύνολο αξιολογήσεων</h2></div><div class="panel-body">
+      {% if others['count'] %}<div class="d-flex justify-content-between align-items-baseline"><span>{{ others['count'] }} {{ 'αξιολόγηση' if others['count'] == 1 else 'αξιολογήσεις' }}</span><span class="display" style="font-size:1.6rem">{{ others['mean']|num }}</span></div>
+      <p class="small text-muted mb-0 mt-2">Οι βαθμολογίες των υπόλοιπων αξιολογητών δεν εμφανίζονται, ώστε η κρίση να μένει ανεξάρτητη.</p>
+      {% else %}<p class="mb-0 text-muted">Καμία αξιολόγηση ακόμη.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Συνέντευξη{% endblock %}
+{% block crumb %}<a href="{{ url_for('applicant.applications') }}">Αιτήσεις</a> / <a href="{{ url_for('applicant.status', app_id=app['id']) }}">{{ app['protocol_no'] }}</a> / Συνέντευξη{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="small-caps">{{ app['protocol_no'] }} · {{ app['program_name'] }}</div><h1>Συνέντευξη</h1>
+  <p>Διαλέξτε μία από τις διαθέσιμες ώρες. Μπορείτε να την αλλάξετε όσο υπάρχουν ελεύθερες ώρες.</p></div></div>
+{% if interview['status'] == 'confirmed' %}
+<div class="panel mb-3"><div class="panel-body d-flex gap-3 align-items-center">
+  <div class="doc-icon is-ok"><i class="bi bi-calendar-check" aria-hidden="true"></i></div>
+  <div><div class="small-caps">Η κράτησή σας</div><h2 class="mb-0">{{ interview['scheduled_date']|longdate }}, {{ interview['scheduled_time'] }}</h2>
+  <div class="text-muted">{{ interview['location'] }} · διάρκεια {{ interview['duration_minutes'] }} λεπτά</div></div></div></div>
+{% elif interview['status'] == 'completed' %}
+<div class="alert alert-success"><i class="bi bi-check-circle-fill"></i><div>Η συνέντευξή σας έχει ολοκληρωθεί.</div></div>
+{% endif %}
+{% if slots_by_day %}
+<form method="post" class="panel">{{ csrf() }}
+  <div class="panel-head"><h2>{{ 'Αλλαγή ώρας' if interview['status'] == 'confirmed' else 'Διαθέσιμες ώρες' }}</h2></div>
+  <div class="panel-body">
+    {% for day, slots in slots_by_day.items() %}
+    <fieldset class="mb-4"><legend class="small-caps mb-2">{{ day|longdate }} · {{ slots[0]['location'] }}</legend>
+      <div class="slot-grid">{% for s in slots %}<div class="position-relative"><input type="radio" name="slot_id" id="slot-{{ s['id'] }}" value="{{ s['id'] }}" required><label for="slot-{{ s['id'] }}">{{ s['slot_time'] }}</label></div>{% endfor %}</div>
+    </fieldset>
+    {% endfor %}
+    <label class="form-label" for="notes">Σημείωση προς την επιτροπή <span class="text-muted fw-normal">(προαιρετικό)</span></label>
+    <textarea class="form-control" id="notes" name="notes" rows="2" maxlength="500">{{ interview['notes'] or '' }}</textarea>
+  </div>
+  <div class="panel-foot text-end"><button class="btn btn-primary" type="submit"><i class="bi bi-calendar-plus"></i>Κράτηση ώρας</button></div>
+</form>
+{% elif app['status'] in ('INTERVIEW_REQUIRED', 'INTERVIEW_SCHEDULED') %}
+<div class="panel"><div class="empty"><i class="bi bi-calendar-x" aria-hidden="true"></i><h3>Δεν υπάρχουν ελεύθερες ώρες</h3><p class="mb-0">Η γραμματεία θα προσθέσει νέες ώρες και θα ειδοποιηθείτε.</p></div></div>
+{% endif %}
+{% endblock %}

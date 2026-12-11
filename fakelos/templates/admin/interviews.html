@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Συνεντεύξεις{% endblock %}
+{% block crumb %}Συνεντεύξεις{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Συνεντεύξεις</h1><p>Ορίζετε διαθέσιμες ώρες· οι υποψήφιοι που έχουν κληθεί κλείνουν μόνοι τους μία από αυτές.</p></div></div>
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="panel mb-3"><div class="panel-head"><h2>Υποψήφιοι σε συνέντευξη</h2></div>
+      {% if interviews %}<div class="table-responsive"><table class="table table-stack"><thead><tr><th>Υποψήφιος</th><th>Πότε</th><th>Κατάσταση</th><th></th></tr></thead><tbody>
+      {% for i in interviews %}{% set label, tone = INTERVIEW_STATUS_LABELS[i['status']] %}<tr>
+        <td data-label="Υποψήφιος"><a class="row-link" href="{{ url_for('admin.application', app_id=i['application_id']) }}">{{ i['last_name'] }} {{ i['first_name'] }}</a><span class="cell-sub">{{ i['program_name'] }} · <span class="mono">{{ i['protocol_no'] }}</span></span></td>
+        <td data-label="Πότε">{% if i['scheduled_date'] %}{{ i['scheduled_date']|d }}, {{ i['scheduled_time'] }}<span class="cell-sub">{{ i['location'] }}</span>{% else %}<span class="text-muted">—</span>{% endif %}{% if i['notes'] %}<span class="cell-sub">«{{ i['notes'] }}»</span>{% endif %}</td>
+        <td data-label="Κατάσταση"><span class="tag tone-{{ tone }}">{{ label }}</span></td>
+        <td class="text-end">{% if i['status'] == 'confirmed' %}
+          <div class="dropdown"><button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Ενέργεια</button>
+            <div class="dropdown-menu dropdown-menu-end p-3" style="width: 300px"><form method="post" action="{{ url_for('admin.interview_update', interview_id=i['id']) }}">{{ csrf() }}
+              <label class="form-label" for="n-{{ i['id'] }}">Σημειώσεις επιτροπής</label><textarea class="form-control mb-2" id="n-{{ i['id'] }}" name="notes" rows="2" maxlength="2000"></textarea>
+              <div class="d-flex gap-2"><button class="btn btn-success btn-sm flex-grow-1" name="action" value="complete" type="submit">Ολοκληρώθηκε</button><button class="btn btn-outline-danger btn-sm flex-grow-1" name="action" value="cancel" type="submit">Ακύρωση</button></div></form></div></div>
+        {% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="empty"><i class="bi bi-person-video3" aria-hidden="true"></i><h3>Κανείς δεν έχει κληθεί σε συνέντευξη</h3><p class="mb-0">Η κλήση γίνεται από τη σελίδα της αίτησης, μετά την αξιολόγηση.</p></div>{% endif %}
+    </div>
+    <div class="panel"><div class="panel-head"><h2>Διαθέσιμες ώρες</h2><span class="text-muted small">{{ slots|length }} ώρες από σήμερα</span></div>
+      {% if slots %}<div class="table-responsive"><table class="table table-stack"><thead><tr><th>Ημερομηνία</th><th>Ώρα</th><th>Τόπος</th><th>Πρόγραμμα</th><th>Κράτηση</th><th></th></tr></thead><tbody>
+      {% for s in slots %}<tr><td data-label="Ημερομηνία">{{ s['slot_date']|longdate }}</td><td data-label="Ώρα">{{ s['slot_time'] }} <span class="text-muted">({{ s['duration_minutes'] }}′)</span></td><td data-label="Τόπος">{{ s['location'] }}</td><td data-label="Πρόγραμμα">{{ s['program_name'] or 'Όλα' }}</td>
+        <td data-label="Κράτηση">{% if s['booked_count'] %}<span class="tag tone-info">Κλεισμένη</span>{% else %}<span class="tag tone-ok">Ελεύθερη</span>{% endif %}</td>
+        <td class="text-end">{% if not s['booked_count'] %}<form method="post" action="{{ url_for('admin.slot_delete', slot_id=s['id']) }}" data-confirm="Να διαγραφεί η ώρα;">{{ csrf() }}<button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Διαγραφή ώρας {{ s['slot_time'] }}"><i class="bi bi-trash me-0"></i></button></form>{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="empty"><i class="bi bi-calendar-plus" aria-hidden="true"></i><h3>Δεν έχουν οριστεί ώρες</h3></div>{% endif %}
+    </div>
+  </div>
+  <div class="col-xl-4"><form method="post" action="{{ url_for('admin.slots_create') }}" class="panel">{{ csrf() }}
+    <div class="panel-head"><h2>Νέες ώρες</h2></div><div class="panel-body"><div class="row g-3">
+      <div class="col-12"><label class="form-label" for="slot_date">Ημερομηνία</label><input class="form-control" id="slot_date" name="slot_date" type="date" min="{{ today }}" required></div>
+      <div class="col-6"><label class="form-label" for="start_time">Από</label><input class="form-control" id="start_time" name="start_time" type="time" value="10:00" required></div>
+      <div class="col-6"><label class="form-label" for="end_time">Έως</label><input class="form-control" id="end_time" name="end_time" type="time" value="13:00" required></div>
+      <div class="col-6"><label class="form-label" for="duration">Διάρκεια (λεπτά)</label><input class="form-control" id="duration" name="duration" type="number" min="10" max="180" step="5" value="30" required></div>
+      <div class="col-6"><label class="form-label" for="program_id">Πρόγραμμα</label><select class="form-select" id="program_id" name="program_id"><option value="">Όλα</option>{% for p in programs %}<option value="{{ p['id'] }}">{{ p['name'] }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label" for="location">Τόπος ή σύνδεσμος</label><input class="form-control" id="location" name="location" maxlength="120" placeholder="π.χ. Αίθουσα 301"></div>
+    </div><p class="form-text mb-0 mt-3">Το διάστημα χωρίζεται σε διαδοχικές ώρες της διάρκειας που ορίζετε.</p></div>
+    <div class="panel-foot text-end"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Δημιουργία ωρών</button></div>
+  </form></div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Τα δεδομένα μου{% endblock %}
+{% block crumb %}Τα δεδομένα μου{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Τα δεδομένα μου</h1>
+  <p>Τι τηρείται για εσάς, ποιος το βλέπει και πώς ασκείτε τα δικαιώματά σας κατά τον Γενικό Κανονισμό Προστασίας Δεδομένων (ΕΕ 2016/679).</p></div></div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="panel mb-3"><div class="panel-head"><h2>Πού πηγαίνουν τα δεδομένα σας</h2></div><div class="panel-body">
+      <div class="table-responsive"><table class="table mb-0"><thead><tr><th>Δεδομένα</th><th>Ποιος τα βλέπει</th><th>Πού τηρούνται</th></tr></thead><tbody>
+        <tr><td>Στοιχεία λογαριασμού και αίτησης</td><td>Εσείς, γραμματεία, αξιολογητές</td><td>Διακομιστής ιδρύματος</td></tr>
+        <tr><td>Αρχεία δικαιολογητικών</td><td>Εσείς, γραμματεία, αξιολογητές (κάθε προβολή καταγράφεται)</td><td>Διακομιστής ιδρύματος</td></tr>
+        <tr><td>Κείμενο εγγράφων για αυτόματο έλεγχο</td>
+          <td>{% if ai_engine['mode'] == 'llm' %}Πάροχος γλωσσικού μοντέλου ({{ ai_engine['host'] }}), χωρίς ΑΦΜ, ΑΜΚΑ, ΑΔΤ, τηλέφωνα, email, IBAN{% else %}Κανένας τρίτος{% endif %}</td>
+          <td>{% if ai_engine['mode'] == 'llm' %}Δεν αποθηκεύεται από το σύστημα· καταγράφεται μόνο ότι έγινε η αποστολή{% else %}Δεν αποστέλλεται· ο έλεγχος γίνεται τοπικά{% endif %}</td></tr>
+        <tr><td>Βαθμολογίες και σχόλια αξιολόγησης</td><td>Γραμματεία, αξιολογητές</td><td>Διακομιστής ιδρύματος</td></tr>
+      </tbody></table></div>
+      <p class="text-muted small mt-3 mb-0">Μετά την ολοκλήρωση της διαδικασίας ο φάκελος διατηρείται για περιορισμένο διάστημα και κατόπιν τα προσωπικά του στοιχεία διαγράφονται, εκτός αν έχετε επιτρέψει μεγαλύτερη διατήρηση.</p>
+    </div></div>
+    {% if transfers %}
+    <div class="panel mb-3"><div class="panel-head"><h2>Αποστολές σε πάροχο γλωσσικού μοντέλου</h2></div>
+      <div class="table-responsive"><table class="table table-stack"><thead><tr><th>Πότε</th><th>Έγγραφο</th><th>Πάροχος</th><th>Χαρακτήρες</th><th>Αποκρύψεις</th></tr></thead><tbody>
+      {% for t in transfers %}<tr><td data-label="Πότε">{{ t['created_at']|dt }}</td><td data-label="Έγγραφο">{{ t['original_filename'] or '—' }}</td><td data-label="Πάροχος">{{ t['endpoint_host'] }} · {{ t['model'] }}</td><td data-label="Χαρακτήρες">{{ t['chars_sent'] }}</td><td data-label="Αποκρύψεις">{{ t['redactions'] }}</td></tr>{% endfor %}
+      </tbody></table></div></div>
+    {% endif %}
+    <div class="panel"><div class="panel-head"><h2>Ιστορικό ενεργειών στα δεδομένα σας</h2></div>
+      {% if log %}<div class="table-responsive"><table class="table table-stack"><thead><tr><th>Πότε</th><th>Ενέργεια</th><th>Λεπτομέρειες</th></tr></thead><tbody>
+      {% for l in log %}<tr><td data-label="Πότε" class="text-nowrap">{{ l['created_at']|dt }}</td><td data-label="Ενέργεια">{{ AUDIT_LABELS.get(l['action'], l['action']) }}</td><td data-label="Λεπτομέρειες" class="text-muted">{{ l['details'] }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="empty"><i class="bi bi-journal" aria-hidden="true"></i><h3>Καμία καταγραφή</h3></div>{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel mb-3"><div class="panel-head"><h2>Αντίγραφο δεδομένων</h2></div><div class="panel-body">
+      <p>Κατεβάστε όλα όσα τηρούνται για εσάς σε αναγνώσιμη από μηχανή μορφή (δικαίωμα πρόσβασης και φορητότητας, άρθρα 15 και 20).</p>
+      <a class="btn btn-outline-primary" href="{{ url_for('applicant.privacy_export') }}"><i class="bi bi-download"></i>Λήψη αρχείου JSON</a></div></div>
+    <div class="panel mb-3"><form method="post">{{ csrf() }}<div class="panel-head"><h2>Αίτημα προς τη γραμματεία</h2></div><div class="panel-body">
+      <label class="form-label" for="kind">Τι ζητάτε</label>
+      <select class="form-select mb-3" id="kind" name="kind">{% for code, label in PRIVACY_KIND_LABELS.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
+      <label class="form-label" for="details">Περιγραφή</label>
+      <textarea class="form-control" id="details" name="details" rows="3" maxlength="2000" placeholder="Ποιο στοιχείο είναι λάθος και ποιο είναι το σωστό;"></textarea>
+      <div class="form-text">Η διαγραφή αφαιρεί οριστικά τα αρχεία και τα προσωπικά σας στοιχεία και κλείνει τις ανοιχτές αιτήσεις.</div>
+    </div><div class="panel-foot text-end"><button class="btn btn-primary" type="submit">Υποβολή αιτήματος</button></div></form></div>
+    {% if requests %}<div class="panel mb-3"><div class="panel-head"><h2>Τα αιτήματά μου</h2></div><div class="panel-body">
+      {% for r in requests %}{% set label, tone = PRIVACY_STATUS_LABELS[r['status']] %}
+      <div class="{{ '' if loop.last else 'mb-3 pb-3 border-bottom' }}"><div class="d-flex justify-content-between gap-2"><strong>{{ PRIVACY_KIND_LABELS[r['kind']] }}</strong><span class="tag tone-{{ tone }}">{{ label }}</span></div>
+        <div class="text-muted small">{{ r['created_at']|dt }}{% if r['details'] %} — {{ r['details'] }}{% endif %}</div>
+        {% if r['reason'] %}<div class="small mt-1">Απάντηση: {{ r['reason'] }}</div>{% endif %}</div>
+      {% endfor %}</div></div>{% endif %}
+    <div class="panel"><div class="panel-head"><h2>Συγκατάθεση</h2></div><div class="panel-body">
+      {% if current_user['gdpr_consent'] %}
+      <p>Δώσατε συγκατάθεση στις {{ current_user['gdpr_consent_date']|dt(false) }}. Μπορείτε να την ανακαλέσετε· η γραμματεία θα ενημερωθεί και θα επικοινωνήσει για τις αιτήσεις που βρίσκονται σε εξέλιξη.</p>
+      <form method="post" action="{{ url_for('applicant.revoke_consent') }}" data-confirm="Να ανακληθεί η συγκατάθεσή σας;">{{ csrf() }}<button class="btn btn-outline-danger btn-sm" type="submit">Ανάκληση συγκατάθεσης</button></form>
+      {% else %}<p class="mb-0 text-muted">Η συγκατάθεση έχει ανακληθεί ή δεν έχει δοθεί ακόμη. Θα ζητηθεί ξανά όταν υποβάλετε αίτηση.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

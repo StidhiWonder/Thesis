@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Αν χρησιμοποιήσετε το λογισμικό, παρακαλούμε να το αναφέρετε ως εξής."
+title: "Φάκελος: ευφυές σύστημα διαχείρισης αιτήσεων για την εισαγωγή σε μεταπτυχιακά προγράμματα σπουδών"
+type: software
+version: 2.0.0
+date-released: 2026-11-30
+license: MIT
+authors:
+  - family-names: Μάκος
+    given-names: Άγγελος
+    affiliation: "Τμήμα Πληροφορικής, Πανεπιστήμιο Πειραιώς"
+keywords: [admissions, Flask, document verification, large language models, GDPR]
+abstract: "Intelligent Application Management System for Admission to Postgraduate Study Programs. A Flask web application that checks, at submission, whether each supporting document is of the requested kind, belongs to the applicant, comes from a higher-education institution and agrees with the declared data."

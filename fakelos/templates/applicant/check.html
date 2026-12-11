@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, doc_tag, check_report %}
+{% block title %}Αποτέλεσμα ελέγχου{% endblock %}
+{% block crumb %}<a href="{{ url_for('applicant.applications') }}">Αιτήσεις</a> / <a href="{{ url_for('applicant.status', app_id=app['id']) }}">{{ app['protocol_no'] }}</a> / Έλεγχος πληρότητας{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="small-caps">{{ app['protocol_no'] }} · {{ app['program_name'] }}</div>
+  <h1>Αποτέλεσμα ελέγχου πληρότητας</h1></div></div>
+
+<div class="panel mb-3"><div class="panel-body d-flex flex-wrap align-items-center gap-4">
+  <div class="score-ring" style="--v: {{ result['score'] }}; --ring: var(--{{ 'ok' if result['is_complete'] else 'bad' }})" role="img" aria-label="Πληρότητα {{ result['score'] }}%"><div>{{ result['score'] }}%</div></div>
+  <div class="flex-grow-1" style="min-width: 240px">
+    {% if result['is_complete'] %}
+      <h2 class="mb-1" style="color: var(--ok)">Η αίτησή σας είναι πλήρης</h2>
+      <p class="mb-0">Προωθήθηκε στην επιτροπή αξιολόγησης. Θα ενημερωθείτε για κάθε επόμενο βήμα.</p>
+    {% else %}
+      <h2 class="mb-1" style="color: var(--bad)">Η αίτηση χρειάζεται διορθώσεις</h2>
+      <p class="mb-0">Βρέθηκαν {{ result['issues']|length }} {{ 'πρόβλημα' if result['issues']|length == 1 else 'προβλήματα' }}. Διορθώστε τα και υποβάλετε ξανά· η αίτηση κρατά τον ίδιο αριθμό πρωτοκόλλου.</p>
+    {% endif %}
+    <p class="text-muted small mt-2 mb-0">Έλεγχος {{ result['checked_at']|dt }} · {{ 'με γλωσσικό μοντέλο' if result['ai_mode'] == 'llm' else 'με κανόνες, χωρίς αποστολή δεδομένων σε τρίτους' }}. Το αποτέλεσμα είναι βοηθητικό και επανεξετάζεται από τη γραμματεία.</p>
+  </div>
+  <div class="d-flex flex-column gap-2">
+    {% if app['status'] == 'INCOMPLETE' %}
+    <form method="post" action="{{ url_for('applicant.reopen', app_id=app['id']) }}">{{ csrf() }}<button class="btn btn-primary w-100" type="submit"><i class="bi bi-pencil"></i>Διόρθωση αίτησης</button></form>
+    {% endif %}
+    <a class="btn btn-light" href="{{ url_for('applicant.status', app_id=app['id']) }}">Πορεία αίτησης</a>
+  </div>
+</div></div>
+
+<div class="row g-3">
+  <div class="col-lg-5"><div class="panel h-100"><div class="panel-head"><h2>Ευρήματα</h2></div><div class="panel-body">
+    {% if result['issues'] or result['warnings'] or result['recommendations'] %}{{ check_report(result) }}
+    {% else %}<p class="mb-0"><i class="bi bi-check-circle-fill me-2" style="color: var(--ok)"></i>Δεν βρέθηκε κανένα πρόβλημα.</p>{% endif %}
+  </div></div></div>
+  <div class="col-lg-7"><div class="panel h-100"><div class="panel-head"><h2>Έλεγχος ανά έγγραφο</h2></div>
+    {% for c in result['document_checks'] %}
+    {% set tone = DOC_STATUS_LABELS.get(c['status'], ('', 'draft'))[1] %}
+    <div class="doc-row">
+      <div class="doc-icon is-{{ tone }}"><i class="bi bi-file-earmark-{{ 'check' if tone == 'ok' else ('x' if tone == 'bad' else 'text') }}" aria-hidden="true"></i></div>
+      <div><div class="doc-title">{{ c['label'] }} {{ doc_tag(c['status']) }}</div>
+        <div class="doc-meta">{{ c['filename'] }}</div>
+        <div class="doc-note">{{ c['comment'] }}</div>
+        {% if c['extracted'] %}<div class="extracted">{% for key, value in c['extracted'].items() if key in EXTRACTED_LABELS and value %}<span><b>{{ EXTRACTED_LABELS[key] }}</b>{{ value }}</span>{% endfor %}</div>{% endif %}
+      </div><div></div>
+    </div>
+    {% else %}<div class="empty"><i class="bi bi-file-earmark" aria-hidden="true"></i><h3>Δεν ελέγχθηκε περιεχόμενο εγγράφων</h3></div>{% endfor %}
+  </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_tag, csrf, document_list, check_report %}
+{% block title %}Αίτηση {{ app['protocol_no'] }}{% endblock %}
+{% block crumb %}<a href="{{ url_for('admin.applications') }}">Αιτήσεις</a> / {{ app['protocol_no'] }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="small-caps">{{ app['protocol_no'] }} · {{ app['program_name'] }}</div><h1>{{ app['first_name'] }} {{ app['last_name'] }}</h1>
+  <p class="text-muted">{{ app['applicant_email'] }}{% if app['phone'] %} · {{ app['phone'] }}{% endif %} · υποβολή {{ app['submitted_at']|dt }}</p></div>{{ status_tag(app['status']) }}</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    {% if result %}
+    <div class="panel mb-3"><div class="panel-head"><h2>Έλεγχος πληρότητας</h2>
+      <div class="d-flex gap-2 align-items-center"><span class="tag tone-{{ 'ok' if result['is_complete'] else 'bad' }}">{{ 'Πλήρης' if result['is_complete'] else 'Ελλιπής' }} · {{ result['score'] }}%</span>
+      {% if can_recheck %}<form method="post" action="{{ url_for('admin.recheck', app_id=app['id']) }}" data-busy="Γίνεται επανέλεγχος των δικαιολογητικών…">{{ csrf() }}<button class="btn btn-light btn-sm" type="submit"><i class="bi bi-arrow-repeat"></i>Επανάληψη</button></form>{% endif %}</div></div>
+      <div class="panel-body">
+        <p class="text-muted small">Έλεγχος {{ result['checked_at']|dt }} · {{ 'γλωσσικό μοντέλο ' ~ (result['ai_model'] or '') if result['ai_mode'] == 'llm' else 'κανόνες (χωρίς εξωτερική υπηρεσία)' }} · {{ result['uploaded_required'] }}/{{ result['required_docs_count'] }} υποχρεωτικά έγγραφα</p>
+        {% if result['issues'] or result['warnings'] or result['recommendations'] %}{{ check_report(result) }}{% else %}<p class="mb-0"><i class="bi bi-check-circle-fill me-2" style="color: var(--ok)"></i>Δεν βρέθηκε κανένα πρόβλημα.</p>{% endif %}
+      </div></div>
+    {% endif %}
+    <div class="panel mb-3" id="documents"><div class="panel-head"><h2>Δικαιολογητικά</h2><span class="text-muted small">Η κρίση της γραμματείας υπερισχύει του αυτόματου ελέγχου</span></div>
+      {% call(doc) document_list(documents, labels, show_engine=true) %}
+      <div class="dropdown"><button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Κρίση</button>
+        <div class="dropdown-menu dropdown-menu-end p-3" style="width: 300px">
+          <form method="post" action="{{ url_for('admin.document_verdict', doc_id=doc['id']) }}">{{ csrf() }}
+            <label class="form-label" for="c-{{ doc['id'] }}">Σχόλιο</label>
+            <textarea class="form-control mb-2" id="c-{{ doc['id'] }}" name="comment" rows="2" maxlength="500" placeholder="Υποχρεωτικό για απόρριψη"></textarea>
+            <div class="d-flex gap-2"><button class="btn btn-success btn-sm flex-grow-1" name="verdict" value="valid" type="submit">Αποδεκτό</button><button class="btn btn-outline-danger btn-sm flex-grow-1" name="verdict" value="mismatch" type="submit">Μη αποδεκτό</button></div>
+          </form></div></div>
+      {% endcall %}
+    </div>
+    <div class="panel mb-3"><div class="panel-head"><h2>Στοιχεία αίτησης</h2></div><div class="panel-body"><div class="row g-4">
+      <div class="col-md-6"><dl class="deflist"><dt>Ημ. γέννησης</dt><dd>{{ app['date_of_birth']|d }}</dd><dt>Υπηκοότητα</dt><dd>{{ app['nationality'] or '—' }}</dd><dt>Διεύθυνση</dt><dd>{{ app['address'] or '—' }}</dd><dt>Αρ. ταυτότητας</dt><dd>{{ app['id_number'] or '—' }}</dd></dl></div>
+      <div class="col-md-6"><dl class="deflist"><dt>Ίδρυμα</dt><dd>{{ app['institution'] or '—' }}</dd><dt>Τίτλος πτυχίου</dt><dd>{{ app['degree_title'] or '—' }}</dd><dt>Βαθμός</dt><dd>{{ app['gpa']|num }}</dd><dt>Έτος</dt><dd>{{ app['graduation_year'] or '—' }}</dd><dt>Αγγλικά</dt><dd>{{ app['english_level'] or '—' }}</dd></dl></div>
+      {% if app['work_experience'] %}<div class="col-12"><div class="small-caps mb-1">Επαγγελματική εμπειρία</div><div style="white-space: pre-line">{{ app['work_experience'] }}</div></div>{% endif %}
+    </div></div></div>
+    <div class="panel mb-3"><div class="panel-head"><h2>Αξιολογήσεις</h2>{% if evaluations['mean'] is not none %}<span class="display" style="font-size:1.5rem">{{ evaluations['mean']|num }}</span>{% endif %}</div>
+      {% if evaluations['rows'] %}<div class="table-responsive"><table class="table table-stack"><thead><tr><th>Αξιολογητής</th><th>Ακαδ.</th><th>Εμπειρ.</th><th>Κίνητρα</th><th>Συστατ.</th><th>Μ.Ο.</th><th>Σχόλια</th></tr></thead><tbody>
+      {% for e in evaluations['rows'] %}<tr><td data-label="Αξιολογητής">{{ e['first_name'] }} {{ e['last_name'] }}{% if e['flagged_for_discussion'] %} <span class="tag plain tone-warn">Προς συζήτηση</span>{% endif %}</td><td data-label="Ακαδημαϊκό">{{ e['score_academic']|num }}</td><td data-label="Εμπειρία">{{ e['score_research']|num }}</td><td data-label="Κίνητρα">{{ e['score_motivation']|num }}</td><td data-label="Συστατικές">{{ e['score_recommendations']|num }}</td><td data-label="Μ.Ο."><strong>{{ e['average_score']|num }}</strong></td><td data-label="Σχόλια" class="text-muted">{{ e['comments'] or '—' }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="panel-body text-muted">Δεν έχει καταχωριστεί αξιολόγηση.</div>{% endif %}
+    </div>
+    {% if calls %}<div class="panel"><div class="panel-head"><h2>Αποστολές σε γλωσσικό μοντέλο</h2></div><div class="table-responsive"><table class="table table-stack"><thead><tr><th>Πότε</th><th>Έγγραφο</th><th>Μοντέλο</th><th>Χαρακτ.</th><th>Αποκρύψεις</th><th>Έκβαση</th></tr></thead><tbody>
+      {% for c in calls %}<tr><td data-label="Πότε" class="text-nowrap">{{ c['created_at']|dt }}</td><td data-label="Έγγραφο">{{ c['original_filename'] or '—' }}</td><td data-label="Μοντέλο">{{ c['model'] }}<span class="cell-sub">{{ c['endpoint_host'] }}</span></td><td data-label="Χαρακτήρες">{{ c['chars_sent'] }}</td><td data-label="Αποκρύψεις">{{ c['redactions'] }}</td><td data-label="Έκβαση">{{ 'OK' if c['outcome'] == 'ok' else c['outcome'] }}{% if c['duration_ms'] %} · {{ c['duration_ms'] }} ms{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+  </div>
+  <div class="col-lg-4">
+    <div class="panel mb-3"><div class="panel-head"><h2>Ενέργειες</h2></div>
+      {% if manual_targets %}
+      <form method="post" action="{{ url_for('admin.change_status', app_id=app['id']) }}" class="panel-body">{{ csrf() }}
+        <label class="form-label" for="status">Νέα κατάσταση</label>
+        <select class="form-select mb-3" id="status" name="status" required>{% for s in manual_targets %}<option value="{{ s }}">{{ STATUS_LABELS[s][0] }}</option>{% endfor %}</select>
+        <label class="form-label" for="comment">Αιτιολόγηση</label>
+        <textarea class="form-control mb-3" id="comment" name="comment" rows="3" maxlength="1000" placeholder="Υποχρεωτική για απόρριψη ή επιστροφή ως ελλιπής. Ο υποψήφιος τη βλέπει."></textarea>
+        {% if places_left is not none %}<p class="small text-muted">Ελεύθερες θέσεις στο πρόγραμμα: <strong>{{ places_left }}</strong></p>{% endif %}
+        <button class="btn btn-primary w-100" type="submit">Αλλαγή κατάστασης</button>
+      </form>
+      {% else %}<div class="panel-body text-muted">{% if app['status'] in ('ACCEPTED', 'REJECTED') %}Η διαδικασία έχει ολοκληρωθεί.{% elif app['status'] == 'DRAFT' %}Ο υποψήφιος διορθώνει την αίτηση.{% else %}Δεν υπάρχει διαθέσιμη χειροκίνητη ενέργεια σε αυτό το στάδιο.{% endif %}</div>{% endif %}
+    </div>
+    {% if interview %}{% set label, tone = INTERVIEW_STATUS_LABELS[interview['status']] %}
+    <div class="panel mb-3"><div class="panel-head"><h2>Συνέντευξη</h2><span class="tag tone-{{ tone }}">{{ label }}</span></div><div class="panel-body">
+      {% if interview['scheduled_date'] %}<strong>{{ interview['scheduled_date']|longdate }}, {{ interview['scheduled_time'] }}</strong><div class="text-muted">{{ interview['location'] }}</div>{% else %}<span class="text-muted">Ο υποψήφιος δεν έχει κλείσει ώρα.</span>{% endif %}
+      {% if interview['notes'] %}<p class="small mt-2 mb-0">Σημείωση υποψηφίου: {{ interview['notes'] }}</p>{% endif %}
+      {% if interview['evaluator_notes'] %}<p class="small mt-2 mb-0">Σημείωση επιτροπής: {{ interview['evaluator_notes'] }}</p>{% endif %}
+      <a class="btn btn-light btn-sm mt-3" href="{{ url_for('admin.interviews') }}">Διαχείριση συνεντεύξεων</a></div></div>{% endif %}
+    <div class="panel"><div class="panel-head"><h2>Ιστορικό</h2></div><div class="panel-body"><ol class="timeline">
+      {% for h in history %}<li><strong>{{ STATUS_LABELS.get(h['new_status'], (h['new_status'],))[0] }}</strong>{% if h['comment'] %}<div class="text-muted small">{{ h['comment'] }}</div>{% endif %}<time>{{ h['created_at']|dt }}{% if h['first_name'] %} · {{ h['first_name'] }} {{ h['last_name'] }}{% else %} · σύστημα{% endif %}</time></li>{% endfor %}
+    </ol></div></div>
+  </div>
+</div>
+{% endblock %}
